@@ -1,10 +1,10 @@
 # Merge playbook
 
-Version: 6.0 (matches rules.md).
+Version: 6.1 (matches rules.md).
 
-PR state follows rules.md. Agents open PRs ready and enable auto-merge (`gh pr merge --auto --squash`). A PR squash-merges once CI is green, and every Bugbot thread has a decision (a fix commit or a won't-fix reason) and is resolved. No admin bypass. Where a repo uses Bugbot, the agent arranges a `bugbot run` comment right after opening the PR. Bugbot ignores agent accounts, so `bugbot-trigger.yml` or Refa posts it as Jhonny. If no finished Bugbot check appears within 15 minutes, the agent writes one pstack review pass as a comment that starts a line with `Review pass:`.
+PR state follows rules.md. Agents open PRs ready against `main` and enable auto-merge (`gh pr merge --auto --squash`), and GitHub squash-merges a PR once `verify / verify` is green. Current work does not use integration branches, stack limits, restack or Bugbot.
 
-How a refactor run gets its PRs merged. The rules' Merging section is the summary; this file is the procedure. Commands use the gh CLI. While Cursor cloud agents treat gh as read-only, the gh write steps (retargeting a child) run in the repo workflows named below, and agents run the git steps.
+Section 10 (redo a pull request) is current procedure. Sections 0 to 9 record how the v3 to v6.0 refactor runs merged their PRs through an integration branch. They are kept for reference and backlog recovery, not as the current process. Commands use the gh CLI.
 
 Placeholders: `<base>` is the project base the brief names, `<run>` is the run's integration branch (`refactor/run-<nn>`), `<n>` is a PR number.
 
