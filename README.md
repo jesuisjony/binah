@@ -3,16 +3,17 @@
 The foundation of Jhonny's agent-friendly refactor and delivery stack.
 
 - `rules.md`: the refactor rules (versioned, with a changelog). Every rule names what enforces it.
-- `merge-playbook.md`: how agent PRs are merged, restacked and recovered.
+- `merge-playbook.md`: how to redo a pull request, plus the older refactor-run merge procedure, kept for reference.
 
 Rule changes get a changelog line.
 - `setup/`: the setup catalog. One process (declare parts → map to services → follow each service file) and one file per service: [github](setup/github.md), [cloudflare](setup/cloudflare.md), [railway](setup/railway.md), [cursor](setup/cursor.md), [signing](setup/signing.md), [expo](setup/expo.md), [security](setup/security.md); template [setup/_template.md](setup/_template.md), process [setup/README.md](setup/README.md).
 - `bots/`: [Environment maintainer](bots/environment-maintainer.md), the Grok Bot teammate that applies and maintains the catalog. Routines live in `bots/routines/`.
-- `policy/`: author and branch-name regex. The scripts read these files.
+- `policy/`: the branch-name regex and the lists the scripts read.
 - `scripts/`: pull request checks and the bot scripts (`keep-current.sh`, `ci-babysit.sh`, `review-health.sh`, `redo-pr.sh`).
 - `templates/`: the pull request template and the Expo release-check template.
 
 ## Changelog
+- 2026-12-07: rules and merge playbook v6.1. The stale process sections (Cursor briefs, integration branches, stack limits, Bugbot, preflight, the old CI baseline, ratchets, the run report) are gone, and rules without a running enforcer are marked (planned).
 - 2026-12-04: nothing depends on a local machine (rules 5.3). `binah-install`, the agent preflight, the git hooks and `policy/author` are retired and deleted. Every AGENTS.md carries the decisions that still matter, and `.claude/settings.json` enables pstack from its marketplace.
 - 2026-12-04: `fleet/setup-repo-settings.sh` sets every fleet repo to squash-only with auto-merge and branch deletion, and makes `verify / verify` the only required check on `main`. It prints the plan and changes nothing without `--apply`.
 - 2026-12-04: AGENTS.md is cut to commands, gotchas and decisions not in the repo (rules 5.1). `fleet/templates/claude-settings.json` and `stop-verify.sh` add a Stop hook that runs `./scripts/verify.sh` and denies reading `.env*` and `secrets/`. binah uses both.
