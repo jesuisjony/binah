@@ -2,7 +2,7 @@
 set -euo pipefail
 
 owner=jesuisjony
-repos=(binah pana shaul coins ichiro davar whale)
+repos=(binah pana shaul coins ichiro davar whale fomo)
 check='verify / verify'
 apply=0
 
