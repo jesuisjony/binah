@@ -19,6 +19,8 @@ claude -p "/pstack:poteto-mode work on <repo>#N ..." --permission-mode auto
 
 Run it in the repo's checkout. Set `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` if pstack is not installed on the machine. The session opens the PR ready and enables auto-merge (`gh pr merge --auto --squash`), so GitHub merges it once `verify / verify` is green. Nothing runs Claude Code in GitHub Actions.
 
+A UI change in a repo that has Lynkeus cases (see [REPOS.md](REPOS.md)) carries a case. The issue's Verify names the case to add or update. The session adds or updates it and passes the impacted cases, which in davar is `cd mobile && bunx lynkeus map build && bun run cases $(bunx lynkeus case impact --files --base origin/main)`. When a case fails, fix the case if the UI changed on purpose and the code if it did not. Never skip it.
+
 ## Daily digest
 
 One message a day to Jhonny: what merged, what is red, and what is stuck. When nothing happened, send nothing.

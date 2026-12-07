@@ -13,6 +13,8 @@ What each repo is, and where each kind of work goes. The repos are under `jesuis
 | ichiro | The path to a day-trading system | The current phase's work. Moving to the next phase is Jhonny's call. |
 | fomo | Copy-trading and on-chain signal strategy | Worker, paper ledger, and strategy code. Live signing waits for Jhonny. |
 
+Only davar's mobile app has Lynkeus cases (`mobile/cases/`, see `mobile/docs/lynkeus.md` in davar). Do not add them to other repos yet.
+
 ichiro's phases run in order: research, backtest, paper trading, live with small capital, then scale.
 
 ## When it is not obvious

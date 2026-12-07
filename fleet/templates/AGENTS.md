@@ -4,6 +4,7 @@
 
 - Check everything: `./scripts/verify.sh`. CI runs the same script.
 - Run one test: `<command for a single test, or delete this line>`
+<!-- - Run impacted Lynkeus cases: `<command, for a repo with Lynkeus cases>` -->
 
 ## Gotchas
 
