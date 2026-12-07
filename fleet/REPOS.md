@@ -1,6 +1,6 @@
 # Fleet repos
 
-What each repo is, and where each kind of work goes. The repos are under `jesuisjony/`, except fomo, which is not confirmed yet. Work is done when `./scripts/verify.sh` passes locally and CI is green; then it merges (squash).
+What each repo is, and where each kind of work goes. The repos are under `jesuisjony/`. Work is done when `./scripts/verify.sh` passes locally and CI is green; then it merges (squash).
 
 | Repo | What it is | Work that goes here |
 |---|---|---|
@@ -11,7 +11,7 @@ What each repo is, and where each kind of work goes. The repos are under `jesuis
 | coins | Lee's listing-pump research dataset | Research only |
 | pana | Playbooks and scripts for the market bots | The default for "a bot needs a fetch or a rule change" |
 | ichiro | The path to a day-trading system | The current phase's work. Moving to the next phase is Jhonny's call. |
-| fomo | TODO until Jhonny confirms | Nothing yet |
+| fomo | Copy-trading and on-chain signal strategy | Worker, paper ledger, and strategy code. Live signing waits for Jhonny. |
 
 ichiro's phases run in order: research, backtest, paper trading, live with small capital, then scale.
 
