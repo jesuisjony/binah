@@ -8,7 +8,7 @@ What each repo is, and where each kind of work goes. The repos are under `jesuis
 | shaul | Commentaries, related to davar | Commentary content and its tooling |
 | binah | The fleet kit and policies | Rules, templates, CI, the dispatcher, these docs |
 | whale | Multichain wallet and signer, used by fomo, Perps, Porto and Lee | Wallet and signer work. |
-| coins | Lee's listing-pump research dataset | Research only |
+| lee | Lee's Korean-listing perp short (paper by default) and its listing-pump research archive | Strategy code, runbook and worker; the study lives under `research/` |
 | pana | Playbooks and scripts for the market bots | The default for "a bot needs a fetch or a rule change" |
 | ichiro | The path to a day-trading system | The current phase's work. Moving to the next phase is Jhonny's call. |
 | fomo | Copy-trading and on-chain signal strategy | Worker, paper ledger, and strategy code. |

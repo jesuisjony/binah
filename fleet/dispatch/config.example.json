@@ -6,7 +6,7 @@
     {"repo": "jesuisjony/shaul", "path": "~/shaul"},
     {"repo": "jesuisjony/ichiro", "path": "~/ichiro"},
     {"repo": "jesuisjony/binah", "path": "~/binah"},
-    {"repo": "jesuisjony/coins", "path": "~/coins"}
+    {"repo": "jesuisjony/lee", "path": "~/lee"}
   ],
   "agent_command": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "auto", "--settings", "{settings}"],
   "review_command": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "plan", "--settings", "{settings}"],
