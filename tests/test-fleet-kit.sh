@@ -10,9 +10,9 @@ die() {
 }
 
 jq -e '
-  (map(.name) | sort) == (["blocked","p1","p2","p3","pstack-upstream","ready"])
+  (map(.name) | sort) == (["blocked","p1","p2","p3","pstack-upstream","ready","stuck"])
   and all(.[]; (.color | test("^[0-9a-f]{6}$")) and (.description | length > 0))
-' "$root/fleet/labels.json" >/dev/null || die 'fleet/labels.json needs the 6 shared labels with hex colors and descriptions'
+' "$root/fleet/labels.json" >/dev/null || die 'fleet/labels.json needs the 7 shared labels with hex colors and descriptions'
 
 [[ $(cat "$root/fleet/templates/CLAUDE.md") == '@AGENTS.md' ]] || die 'fleet/templates/CLAUDE.md must be the single line @AGENTS.md'
 
