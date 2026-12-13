@@ -35,3 +35,7 @@ Build it from GitHub directly, across every repo in [REPOS.md](REPOS.md) that is
   `gh pr list -R jesuisjony/<repo> --state open --search "created:<<3 days ago, ISO date>" --limit 200 --json number,title,url,createdAt`
 
 `gh repo view jesuisjony/<repo> --json defaultBranchRef` gives the default branch. If a repo cannot be read, say so in the digest rather than leaving it out.
+
+## Drift
+
+Before the daily digest, Cat runs `fleet/check-repos.sh`. For each repo in [REPOS.md](REPOS.md) it checks the labels in `fleet/labels.json`, the work issue template, `scripts/verify.sh`, a `ci.yml` that calls `gate.yml`, `verify / verify` as a required check on `main`, and squash auto-merge. It only reads GitHub. Each gap is one line that ends with its fix, a conformant repo prints `ok`, and the script exits non-zero when any gap is left. Pass repo names to check only those.
