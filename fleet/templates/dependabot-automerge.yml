@@ -1,0 +1,43 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a
+        id: metadata
+      - name: Enable squash auto-merge for dependency files only
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FILE_COUNT: ${{ github.event.pull_request.changed_files }}
+        run: |
+          files=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR/files")
+          if jq -e --argjson count "$FILE_COUNT" '
+            add | length == $count and length > 0 and all(.[];
+              .status == "modified" and
+              (.filename | split("/") | last | IN(
+                "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
+                "bun.lock", "bun.lockb", "pyproject.toml", "requirements.txt",
+                "poetry.lock", "uv.lock", "Cargo.toml", "Cargo.lock",
+                "go.mod", "go.sum", "Gemfile", "Gemfile.lock"
+              ))
+            )' <<< "$files" >/dev/null; then
+            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --auto --match-head-commit "$HEAD_SHA"
+          fi
