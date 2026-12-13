@@ -11,17 +11,21 @@ Cat turns Jhonny's direction into issues. Cat never writes code in chat.
 
 ## Work
 
-Once an issue is `ready`, Cat starts the work on its own machine:
+Once an issue is `ready`, Cat runs the OpenAI Codex CLI in the repo's checkout on its own machine.
 
-```
-claude -p "/pstack:poteto-mode work on <repo>#N ..." --permission-mode auto
+```sh
+codex exec -m gpt-6.3-astra -c model_reasoning_effort="low" -s danger-full-access "<prompt>"
 ```
 
-Run it in the repo's checkout. Set `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` if pstack is not installed on the machine. The session opens the PR ready and enables auto-merge (`gh pr merge --auto --squash`), so GitHub merges it once `verify / verify` is green. Nothing runs Claude Code in GitHub Actions.
+Replace `<prompt>` with “Read pstack's `~/.agents/skills/poteto-mode/SKILL.md` and use poteto-mode to work on `<repo>#N`.” Use the actual repo and issue number. The session opens a ready PR and enables squash auto-merge (`gh pr merge --auto --squash`).
+
+If the runner exits nonzero or blocks, Cat comments on the issue with the reason and adds the `stuck` label.
 
 A UI change in a repo that has Lynkeus cases (see [REPOS.md](REPOS.md)) carries a case. The issue's Verify names the case to add or update. The session adds or updates it and passes the impacted cases, which in davar is `cd mobile && bunx lynkeus map build && bun run cases $(bunx lynkeus case impact --files --base origin/main)`. When a case fails, fix the case if the UI changed on purpose and the code if it did not. Never skip it.
 
 ## Daily digest
+
+During the daily digest, Cat starts work on every open `ready` issue with no linked open PR.
 
 One message a day to Jhonny: what merged, what is red, and what is stuck. When nothing happened, send nothing.
 

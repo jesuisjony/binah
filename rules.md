@@ -1,9 +1,9 @@
-# Agent-friendly refactoring rules (v6.1, 2026-12-07)
+# Agent-friendly refactoring rules (v7.0, 2026-12-13)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
 
-Roles: Cat turns Jhonny's direction into issues with the work template and starts the work. For each issue it runs `claude -p "/pstack:poteto-mode work on <repo>#N ..." --permission-mode auto` on its own machine. That session opens the PR ready with auto-merge on, and GitHub merges it once `verify / verify` is green (see [fleet/CAT.md](fleet/CAT.md)). No plan review.
+Roles: Cat turns Jhonny's direction into work issues and starts each one when it is `ready`. During the daily digest, Cat starts work on every open `ready` issue with no linked open PR. Cat runs the OpenAI Codex CLI with `codex exec -m gpt-6.3-astra -c model_reasoning_effort="low" -s danger-full-access "<prompt>"`. The prompt tells Codex to read pstack's `~/.agents/skills/poteto-mode/SKILL.md` and work on the issue. The session opens a ready PR with squash auto-merge enabled (see [fleet/CAT.md](fleet/CAT.md)). If the runner exits nonzero or blocks, Cat comments on the issue with the reason and adds the `stuck` label.
 
 Order of work: 1) codebase (data structures, algorithms, agent-friendly framework) 2) static analysis 3) rules and hooks 4) skills 5) style guide.
 
@@ -20,7 +20,7 @@ Order of work: 1) codebase (data structures, algorithms, agent-friendly framewor
 10. No code comments. (planned)
 11. Native stack. When one stack replaces another, parity means the same observable outcomes, never the same mechanism. Build it the new stack's way (see Stack migrations). (planned)
 12. Every rule names its enforcer (a CI check, an account setting, a hook or a bot). A rule whose enforcer isn't built yet is marked (planned). Instructions alone never count as enforcement.
-13. Nothing enforced depends on a local machine. Claude Code runs on the bot's machine, not in GitHub Actions or an Anthropic-hosted session, so no repo has a Claude workflow or token. pstack is installed on that machine or synced from the repo with `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`. Everything an agent needs is in the repo (AGENTS.md, `.claude/settings.json`, `scripts/verify.sh`), everything enforced is in CI or GitHub settings, and secrets live in GitHub. A git hook, a dotfile or a home-directory file never enforces a rule.
+13. Cat runs the OpenAI Codex CLI on its own machine. Keep project instructions in AGENTS.md and checks in `scripts/verify.sh`. CI and GitHub settings enforce the rules independently of local hooks, skills, and dotfiles.
 14. One issue, one outcome. The work issue fixes the outcome and its acceptance criteria before the session starts, and the session ships it as one ready PR. No "open now, fold later". (planned)
 
 ## Git and GitHub
@@ -68,7 +68,7 @@ Every repo gets this in its first setup PR, before refactoring starts.
 - Optional, in repo review: for repos with state-machine-like flows (sign-in, sync, payments), run pstack `/statechart` and put the Mermaid diagram in the Feature Map. This is not formal verification, which stays declined except where Jhonny asks for it (`.agents/skills/keep-current-branch-safety`, for the keep-current sweep).
 
 ## pstack
-Every code change goes through a PR. Code changes and complex tasks go to a Claude Code session that Cat starts with /pstack:poteto-mode on the work issue (see Roles). Small changes (docs, config tweaks, one-line fixes) may be made directly by any of Jhonny's bots, still through a PR when they touch code. Inside poteto-mode, these skills are still applied by name: /create-verification-skill and /maintain-verification-skill (setup, then after feature changes); /correct, /how and /why (repo review, and whenever Jhonny repeats a correction twice); /architect (before contract or framework changes); /blast-radius and /interrogate (before opening a risky PR); /tdd (every bug or CI fix); /no-comments; /setup-pstack once (models per role); /ketchup (Jhonny's catch-up, typed only); /reflect then /automate-me to grow a `jhonny-mode`. Skip the autopilot and shipping playbooks. Enforcement: Cat starts every session with poteto-mode (see [fleet/CAT.md](fleet/CAT.md)).
+Every code change goes through a PR. Code changes and complex tasks go to a Codex CLI session that Cat starts with poteto-mode on the work issue (see Roles). Small changes (docs, config tweaks, one-line fixes) may be made directly by any of Jhonny's bots, still through a PR when they touch code. Inside poteto-mode, these skills are still applied by name: /create-verification-skill and /maintain-verification-skill (setup, then after feature changes); /correct, /how and /why (repo review, and whenever Jhonny repeats a correction twice); /architect (before contract or framework changes); /blast-radius and /interrogate (before opening a risky PR); /tdd (every bug or CI fix); /no-comments; /setup-pstack once (models per role); /ketchup (Jhonny's catch-up, typed only); /reflect then /automate-me to grow a `jhonny-mode`. Skip the autopilot and shipping playbooks. Enforcement: Cat starts every session with poteto-mode (see [fleet/CAT.md](fleet/CAT.md)).
 
 ## Default stack for new projects
 React Native (mobile), React (web), Hono on Bun (server), shared Zod schemas package, and Python as a separate data worker behind a typed contract.
@@ -146,6 +146,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.0 (2026-12-13): Cat runs the OpenAI Codex CLI, picks up unclaimed ready issues during the daily digest, and marks failed or blocked runs as stuck. Verification now checks the rules version and changelog for changes to rules.md, fleet/CAT.md, fleet/REPOS.md, and fleet/templates/.
 - 6.1 (2026-12-07): removed the sections that described the process 5.0 to 6.0 already dropped: Refa's Cursor briefs and Cursor writing the code, Merging (integration branches, stack limits, restack), Bugbot and `bugbot-trigger.yml`, Preflight, the long CI baseline (`hygiene`, fast and slow tiers, file-size ratchet), Cursor native features, the Autonomy ratchets and the run report. CI baseline now says what runs: `gate.yml`'s one `verify` job and the required `verify / verify` check. Rules without a running enforcer are marked (planned). The skills-layout rule moved to a Skills section. The merge playbook is kept for redo and as a reference.
 - 6.0 (2026-12-04): Cat starts the work. After opening an issue, it runs `claude -p "/pstack:poteto-mode work on <repo>#N ..." --permission-mode auto` on its own machine, and the PR opens ready with auto-merge. Removed the `@claude` workflow template and every repo's `claude.yml`, with the `CLAUDE_CODE_OAUTH_TOKEN` secret it needed. `fleet/setup-repo-settings.sh` removes `required_signatures` from each `main` ruleset, because agent commits on branches are unsigned.
 - 5.4 (2026-12-04): agents open PRs ready, never as drafts, and enable auto-merge. Fleet repos may pin binah's `gate.yml` by commit with a `# v1` comment (tag `v1`). The `@claude` workflow template installs pstack through the action's `plugin_marketplaces` and `plugins` inputs.

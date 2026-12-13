@@ -464,7 +464,8 @@ class Labels(unittest.TestCase):
         d.sync_labels(cfg, gh, False)
         self.assertEqual(gh.named("upsert_label"), [])
         d.sync_labels(cfg, gh, True)
-        self.assertEqual(len(gh.named("upsert_label")), 6)
+        labels = ["p1", "p2", "p3", "ready", "blocked", "pstack-upstream", "stuck"]
+        self.assertCountEqual(gh.named("upsert_label"), [("upsert_label", REPO, name) for name in labels])
 
 
 if __name__ == "__main__":
