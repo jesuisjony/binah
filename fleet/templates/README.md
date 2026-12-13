@@ -5,6 +5,7 @@ A fleet repo copies these files:
 | Template | Copy to | What it does |
 |---|---|---|
 | `ci.yml` | `.github/workflows/ci.yml` | Runs `./scripts/verify.sh` on every PR and on pushes to `main`, through binah's `gate.yml`. Set `setup` to the toolchains verify needs, space-separated: `node`, `node-pnpm`, `bun`, `python`, `rust`. Node follows `.node-version` or `.nvmrc` when present. Set `fetch-depth: 0` when verify needs git history. A repo whose tests require every action pinned by commit uses `gate.yml@<commit> # v1`, where the commit is binah's `v1` tag. |
+| `dependabot-automerge.yml` | `.github/workflows/dependabot-automerge.yml` | Enables squash auto-merge for Dependabot minor and patch updates to `main` when every change modifies a listed manifest or lockfile. Extend the filename list for other package managers. Required checks still apply. |
 | `AGENTS.md` | `AGENTS.md` | Commands, gotchas and decisions not in the repo. Fill it only with facts you were given. |
 | `CLAUDE.md` | `CLAUDE.md` | `@AGENTS.md`, so Claude Code reads the same file |
 | `claude-settings.json` | `.claude/settings.json` | Runs `stop-verify.sh` as a Stop hook, denies reading `.env*` and `secrets/`, and enables pstack from its marketplace (`extraKnownMarketplaces`, `enabledPlugins`) |
