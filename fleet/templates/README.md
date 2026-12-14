@@ -4,7 +4,7 @@ A fleet repo copies these files:
 
 | Template | Copy to | What it does |
 |---|---|---|
-| `ci.yml` | `.github/workflows/ci.yml` | Runs `./scripts/verify.sh` on every PR and on pushes to `main`, through binah's `gate.yml`. Set `setup` to the toolchains verify needs, space-separated: `node`, `node-pnpm`, `bun`, `python`, `rust`. Node follows `.node-version` or `.nvmrc` when present. Set `fetch-depth: 0` when verify needs git history. A repo whose tests require every action pinned by commit uses `gate.yml@<commit> # v1`, where the commit is binah's `v1` tag. |
+| `ci.yml` | `.github/workflows/ci.yml` | Runs `./scripts/verify.sh` on every PR and on pushes to `main`, through binah's `gate.yml`. Set `setup` to the toolchains verify needs, space-separated: `node`, `node-pnpm`, `bun`, `python`, `rust`. Node follows `.node-version` or `.nvmrc` when present. The gate fetches full history by default. Set `fetch-depth: 1` if verify only needs the latest commit. A repo whose tests require every action pinned by commit uses `gate.yml@<commit> # v1`, where the commit is binah's `v1` tag. |
 | `scan-public-text.yml` | `.github/workflows/scan-public-text.yml` | Calls binah’s `public-text.yml` to scan issue and PR titles and bodies on open and edit. It also checks reopened PRs and new commits. |
 | `dependabot-automerge.yml` | `.github/workflows/dependabot-automerge.yml` | Enables squash auto-merge for Dependabot minor and patch updates to `main` when every change modifies a listed manifest or lockfile. Extend the filename list for other package managers. Required checks still apply. |
 | `AGENTS.md` | `AGENTS.md` | Commands, gotchas and decisions not in the repo. Fill it only with facts you were given. |
@@ -17,3 +17,21 @@ Require `public-text / public-text` only in pana and lee. Keep it informational 
 The Stop hook only covers Claude Code sessions. CI remains the cross-agent check: Cursor, Codex, other agents and people all go through the same `verify` job, and a PR merges only once it is green.
 
 Claude Code runs on the bot's machine, not in GitHub Actions or an Anthropic-hosted session, so no repo needs a Claude workflow or token. pstack is installed on that machine, or loads from `.claude/settings.json` in a folder Claude Code trusts. The marketplace key must equal the `name` in the marketplace's `marketplace.json` (`pstack-claude`). `claude -p` installs a repo's plugins in the background, so set `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` when the first turn needs pstack.
+
+## Require a label for changes to selected paths
+
+Copy binah's `scripts/check-paths-guard.sh` into your repo. Keep `fetch-depth: 0` or omit it so Git can find the merge base. Add a check to `scripts/verify.sh` for the paths you want to guard.
+
+```bash
+./scripts/check-paths-guard.sh store-build app.json 'ios/**' 'android/**'
+```
+
+In your repo's `.github/workflows/ci.yml`, add `labeled` and `unlabeled` to the `pull_request` types so CI reruns when a label changes.
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+```
+
+The gate passes PR labels in `PR_LABELS`. Locally, the guard assumes no labels unless you set a comma-separated or newline-separated list. Set `BASE_REF` to compare against a branch other than `origin/main`.
