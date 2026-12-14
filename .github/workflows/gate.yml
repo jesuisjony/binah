@@ -10,7 +10,7 @@ on:
       fetch-depth:
         description: "Commits to fetch; 0 fetches all history"
         type: number
-        default: 1
+        default: 0
 
 jobs:
   verify:
@@ -56,6 +56,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Run scripts/verify.sh
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
           if [[ ! -f scripts/verify.sh ]]; then
             printf 'verify: scripts/verify.sh is missing; add it as the one check command\n' >&2
