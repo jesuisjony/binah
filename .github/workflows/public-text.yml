@@ -1,0 +1,23 @@
+name: public-text
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  public-text:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: jesuisjony/binah
+          ref: ${{ github.repository == 'jesuisjony/binah' && github.sha || 'main' }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Scan title and body
+        env:
+          TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          BODY: ${{ github.event.issue.body || github.event.pull_request.body }}
+        run: printf '%s\n' "$TITLE" "$BODY" | scripts/check-public-text.sh

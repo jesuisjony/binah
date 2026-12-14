@@ -11,6 +11,7 @@ declare -A fixes=(
   [work]='copy .github/ISSUE_TEMPLATE/work.md from binah'
   [verify]="add scripts/verify.sh that runs the repo's checks"
   [ci]='copy fleet/templates/ci.yml to .github/workflows/ci.yml'
+  [public-text]='copy fleet/templates/scan-public-text.yml to .github/workflows/scan-public-text.yml'
   [settings]='fleet/setup-repo-settings.sh --apply'
 )
 
@@ -55,9 +56,11 @@ fetch() {
 }
 
 check_repo() {
-  local repo=$1 before=$gaps gate names label ci
+  local repo=$1 before=$gaps gate public_text names label ci
   gate='uses: jesuisjony/binah/.github/workflows/gate.yml@'
+  public_text='uses: jesuisjony/binah/.github/workflows/public-text.yml@'
   if [[ $repo == binah ]]; then
+    public_text='uses: ./.github/workflows/public-text.yml'
     gate='uses: ./.github/workflows/gate.yml'
   fi
 
@@ -86,6 +89,10 @@ check_repo() {
   if fetch "$repo" contents/.github/workflows/ci.yml; then
     ci=$(jq -r '.content // ""' "$tmp/body" | base64 -d)
     [[ $ci == *"$gate"* ]] || gap "$repo" ci 'missing ci.yml calling gate.yml'
+  fi
+  if fetch "$repo" contents/.github/workflows/scan-public-text.yml; then
+    ci=$(jq -r '.content // ""' "$tmp/body" | base64 -d)
+    [[ $ci == *"$public_text"* ]] || gap "$repo" public-text 'missing scan-public-text.yml calling public-text.yml'
   fi
   if fetch "$repo" rules/branches/main && ! jq -e --arg check "$check" 'any(.[]; .type == "required_status_checks"
     and any(.parameters.required_status_checks[]; .context == $check))' "$tmp/body" >/dev/null 2>&1; then

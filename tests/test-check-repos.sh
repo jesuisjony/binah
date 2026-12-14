@@ -52,6 +52,13 @@ respond() {
       else
         content <"$FLEET/templates/ci.yml"
       fi ;;
+    */contents/.github/workflows/scan-public-text.yml)
+      [[ $broken == public-text ]] && { notfound; return; }
+      if [[ $repo == binah ]]; then
+        content <"$FLEET/../.github/workflows/scan-public-text.yml"
+      else
+        content <"$FLEET/templates/scan-public-text.yml"
+      fi ;;
     */rules/branches/main)
       printf '%s\n' '[{"type":"deletion","parameters":{}},{"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":false,"required_status_checks":[{"context":"verify / verify"}]}}]' ;;
     *)
@@ -85,6 +92,10 @@ run davar
 BROKEN='davar ci' run davar
 [[ $code -eq 1 && $out == 'davar: missing ci.yml calling gate.yml; fix: copy fleet/templates/ci.yml to .github/workflows/ci.yml' ]] ||
   fail 'a ci.yml without gate.yml must be the only gap'
+
+BROKEN='lee public-text' run lee
+[[ $code -eq 1 && $out == 'lee: missing scan-public-text.yml calling public-text.yml; fix: copy fleet/templates/scan-public-text.yml to .github/workflows/scan-public-text.yml' ]] ||
+  fail 'a missing public-text caller must be the only gap'
 
 BROKEN='whale pinned' run whale
 [[ $code -eq 0 && $out == 'whale: ok' ]] || fail 'a ci.yml that pins gate.yml to a commit still calls the gate'

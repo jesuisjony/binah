@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.1, 2026-12-14)
+# Agent-friendly refactoring rules (v7.2, 2026-12-14)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -54,6 +54,7 @@ Lauren's recipe on top: run /recall over past agent transcripts and /architect (
 ## CI baseline (every repo)
 - CI is binah's reusable `.github/workflows/gate.yml`. Its one job, `verify`, runs the repo's `./scripts/verify.sh`, and the `setup` input picks the toolchain. Fleet repos copy `fleet/templates/ci.yml` (workflow `ci`, on `pull_request` and on pushes to `main`, calling `gate.yml@main`) and the other files [fleet/templates/README.md](fleet/templates/README.md) lists. The required check on `main` is `verify / verify`. Enforcement: `fleet/setup-repo-settings.sh`. If `main` is red, fix it first.
 - `gate.yml` checks out one commit. A repo sets `fetch-depth: 0` only when its verify needs git history. No CI job scans git history for secrets.
+- Keep sizing amounts, wallet addresses, private keys, seed phrases and API keys out of public issue and PR titles and bodies. The `public-text` workflow runs `scripts/check-public-text.sh` after publication. Require `public-text / public-text` only in pana and lee. Keep it informational elsewhere.
 - binah ships `scripts/check-branch-name.sh`, `scripts/check-pr-body.sh`, `scripts/check-one-pr.sh`, `scripts/check-secrets.sh` (current tree only, never git history), `scripts/check-guardrails-alone.sh` and `scripts/check-agent-layout.sh`, each tested by binah's own `./scripts/verify.sh`. No fleet CI job runs them yet, so a rule that names one of them as its enforcer is (planned).
 - CI babysit starts one fix agent per failing pull request or per failing `main` commit. Two failed jobs on the same pull request and the same commit are one task. A branch with no open pull request is ignored. The claim is written before the agent launches. Enforcement: `scripts/ci-babysit.sh`, procedure in `bots/routines/ci-babysit.md`.
 - A gate change ships with a test of the gate. Enforcement: binah's `./scripts/verify.sh` runs every `tests/test-*.sh`.
@@ -146,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.2 (2026-12-14): The public-text check flags sensitive issue and PR text. Only pana and lee should require it.
 - 7.1 (2026-12-14): Cat uses `fleet/run.sh` to share a bare clone across issue worktrees, resume unfinished jobs and prune clean worktrees during the daily digest.
 - 7.0 (2026-12-13): Cat runs the OpenAI Codex CLI, picks up unclaimed ready issues during the daily digest, and marks failed or blocked runs as stuck. Verification now checks the rules version and changelog for changes to rules.md, fleet/CAT.md, fleet/REPOS.md, and fleet/templates/.
 - 6.1 (2026-12-07): removed the sections that described the process 5.0 to 6.0 already dropped: Refa's Cursor briefs and Cursor writing the code, Merging (integration branches, stack limits, restack), Bugbot and `bugbot-trigger.yml`, Preflight, the long CI baseline (`hygiene`, fast and slow tiers, file-size ratchet), Cursor native features, the Autonomy ratchets and the run report. CI baseline now says what runs: `gate.yml`'s one `verify` job and the required `verify / verify` check. Rules without a running enforcer are marked (planned). The skills-layout rule moved to a Skills section. The merge playbook is kept for redo and as a reference.
