@@ -1,9 +1,9 @@
-# Agent-friendly refactoring rules (v7.0, 2026-12-13)
+# Agent-friendly refactoring rules (v7.1, 2026-12-14)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
 
-Roles: Cat turns Jhonny's direction into work issues and starts each one when it is `ready`. During the daily digest, Cat starts work on every open `ready` issue with no linked open PR. Cat runs the OpenAI Codex CLI with `codex exec -m gpt-6.3-astra -c model_reasoning_effort="low" -s danger-full-access "<prompt>"`. The prompt tells Codex to read pstack's `~/.agents/skills/poteto-mode/SKILL.md` and work on the issue. The session opens a ready PR with squash auto-merge enabled (see [fleet/CAT.md](fleet/CAT.md)). If the runner exits nonzero or blocks, Cat comments on the issue with the reason and adds the `stuck` label.
+Roles: Cat turns Jhonny's direction into work issues and starts each one when it is `ready`. During the daily digest, Cat starts work on every open `ready` issue with no linked open PR. Cat launches Codex with `fleet/run.sh <repo> <N>`. The prompt tells Codex to read pstack's `~/.agents/skills/poteto-mode/SKILL.md` and work on the issue. The session opens a ready PR with squash auto-merge enabled (see [fleet/CAT.md](fleet/CAT.md)). If the runner exits nonzero or blocks, Cat comments on the issue with the reason and adds the `stuck` label.
 
 Order of work: 1) codebase (data structures, algorithms, agent-friendly framework) 2) static analysis 3) rules and hooks 4) skills 5) style guide.
 
@@ -146,6 +146,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.1 (2026-12-14): Cat uses `fleet/run.sh` to share a bare clone across issue worktrees, resume unfinished jobs and prune clean worktrees during the daily digest.
 - 7.0 (2026-12-13): Cat runs the OpenAI Codex CLI, picks up unclaimed ready issues during the daily digest, and marks failed or blocked runs as stuck. Verification now checks the rules version and changelog for changes to rules.md, fleet/CAT.md, fleet/REPOS.md, and fleet/templates/.
 - 6.1 (2026-12-07): removed the sections that described the process 5.0 to 6.0 already dropped: Refa's Cursor briefs and Cursor writing the code, Merging (integration branches, stack limits, restack), Bugbot and `bugbot-trigger.yml`, Preflight, the long CI baseline (`hygiene`, fast and slow tiers, file-size ratchet), Cursor native features, the Autonomy ratchets and the run report. CI baseline now says what runs: `gate.yml`'s one `verify` job and the required `verify / verify` check. Rules without a running enforcer are marked (planned). The skills-layout rule moved to a Skills section. The merge playbook is kept for redo and as a reference.
 - 6.0 (2026-12-04): Cat starts the work. After opening an issue, it runs `claude -p "/pstack:poteto-mode work on <repo>#N ..." --permission-mode auto` on its own machine, and the PR opens ready with auto-merge. Removed the `@claude` workflow template and every repo's `claude.yml`, with the `CLAUDE_CODE_OAUTH_TOKEN` secret it needed. `fleet/setup-repo-settings.sh` removes `required_signatures` from each `main` ruleset, because agent commits on branches are unsigned.

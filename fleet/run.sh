@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fleet=$HOME/fleet
+
+pr_state() {
+  local repo=$1 tree=$2 branch head
+  branch=$(git -C "$tree" symbolic-ref --short HEAD) || return 1
+  head=$(git -C "$tree" rev-parse HEAD) || return 1
+  gh pr list -R "jesuisjony/$repo" --head "$branch" --state all \
+    --json state,isDraft,headRefOid,isCrossRepository |
+    jq -r --arg head "$head" '
+      map(select(.isCrossRepository == false)) |
+      (map(select(.state == "OPEN"))[0] // .[0]) |
+      if .headRefOid != $head then "MISSING"
+      elif .state == "OPEN" and .isDraft then "DRAFT"
+      else .state end'
+}
+
+if [[ $# == 1 && $1 == --prune ]]; then
+  for tree in "$fleet"/wt/*-*; do
+    [[ -f $tree/.git && ! -L $tree ]] || continue
+    name=${tree##*/}
+    [[ $name =~ ^([a-zA-Z0-9_][a-zA-Z0-9_.-]*)-[1-9][0-9]*$ ]] || continue
+    repo=${BASH_REMATCH[1]}
+    bare=$fleet/$repo.git
+    status=$(git -C "$tree" status --short --untracked-files=all) || continue
+    [[ -z $status ]] || continue
+    state=$(pr_state "$repo" "$tree") || continue
+    if [[ $state == MERGED || $state == CLOSED ]]; then
+      git -C "$bare" worktree remove "$tree"
+      git -C "$bare" worktree prune
+    fi
+  done
+  exit 0
+fi
+
+if [[ $# != 2 || ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || ! $2 =~ ^[1-9][0-9]*$ ]]; then
+  echo 'usage: fleet/run.sh <repo> <N> | --prune' >&2
+  exit 2
+fi
+
+repo=$1
+issue=$2
+slug=jesuisjony/$repo
+bare=$fleet/$repo.git
+tree=$fleet/wt/$repo-$issue
+branch=feat/issue-$issue
+
+report_failure() {
+  if (( $? != 0 )); then
+    gh issue comment "$issue" -R "$slug" --body "$reason" || true
+    gh issue edit "$issue" -R "$slug" --add-label stuck
+  fi
+}
+
+reason="Could not prepare the issue worktree."
+trap report_failure EXIT
+mkdir -p "$fleet/wt" "$fleet/logs"
+if [[ ! -d $bare ]]; then
+  git clone --bare "https://github.com/$slug.git" "$bare"
+fi
+git -C "$bare" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git -C "$bare" fetch origin
+if [[ ! -e $tree ]]; then
+  if git -C "$bare" show-ref --verify --quiet "refs/heads/$branch"; then
+    git -C "$bare" worktree add "$tree" "$branch"
+  elif git -C "$bare" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+    git -C "$bare" worktree add -b "$branch" "$tree" "origin/$branch"
+  else
+    git -C "$bare" worktree add --no-track -b "$branch" "$tree" origin/main
+  fi
+fi
+cd "$tree"
+[[ -f .git && $(git rev-parse --path-format=absolute --git-common-dir) -ef $bare ]]
+branch=$(git symbolic-ref --short HEAD)
+prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. Open a ready PR with Closes #$issue and enable squash auto-merge. If blocked, start your final response with BLOCKED."
+status=$(git status --short)
+commits=$(git log origin/main..)
+if [[ -n $status || -n $commits ]]; then
+  prompt+="
+This branch already has work in progress ($status and $commits). Continue it; don't start over."
+fi
+
+log=$(mktemp "$fleet/logs/$repo-$issue.XXXXXX")
+printf 'Codex log: %s\n' "$log"
+code=0
+report=$(codex exec -m gpt-6.3-astra -c model_reasoning_effort="low" -s danger-full-access "$prompt" 2>"$log") || code=$?
+printf '%s\n' "$report" >>"$log"
+if (( code != 0 )); then
+  reason="Codex exited with status $code."
+  exit "$code"
+fi
+reason="Could not verify the pull request on GitHub."
+state=$(pr_state "$repo" "$tree")
+if grep -Eiq '^[[:space:]*#]*blocked([[:space:][:punct:]]|$)' <<<"$report"; then
+  reason="Codex reported that the run was blocked. See the local run log."
+  exit 1
+fi
+if [[ $state != OPEN && $state != MERGED ]]; then
+  reason="No ready or merged pull request matches the current commit."
+  exit 1
+fi
