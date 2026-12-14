@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+run=$PWD/fleet/run.sh
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME=$tmp PATH="$tmp/bin:$PATH" GIT_ALLOW_PROTOCOL=file
+export GIT_CONFIG_GLOBAL=$tmp/.gitconfig
+mkdir "$tmp/bin"
+git config --global user.name Test
+git config --global user.email test@example.org
+git init -q -b main "$tmp/source"
+git -C "$tmp/source" commit -qm baseline --allow-empty
+git config --global url."$tmp/source".insteadOf https://github.com/jesuisjony/sample.git
+
+cat > "$tmp/bin/codex" <<'STUB'
+#!/usr/bin/env bash
+pwd > "$HOME/cwd"
+printf '%s\n' "${@: -1}" > "$HOME/prompt"
+printf '%s\n' "$@" > "$HOME/args"
+echo "blocked-by: none" >&2
+echo "${REPORT:-Done}"
+exit "${EXIT_CODE:-0}"
+STUB
+cat > "$tmp/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+case "$1 $2" in
+  'pr list')
+    [[ " $* " == *" --head feat/issue-51 "* ]] || exit 2
+    if [[ $STATE == NONE ]]; then
+      echo '[]'
+    else
+      oid=$(git -C "$HOME/fleet/sample.git" rev-parse refs/heads/feat/issue-51)
+      printf '[{"state":"%s","isDraft":false,"headRefOid":"%s","isCrossRepository":false}]\n' "$STATE" "${PR_HEAD:-$oid}"
+    fi ;;
+  'issue comment'|'issue edit') echo "$*" >> "$HOME/actions" ;;
+  *) exit 2 ;;
+esac
+STUB
+chmod +x "$tmp/bin/"*
+export STATE=OPEN
+wt=$tmp/fleet/wt/sample-51
+"$run" sample 51
+[[ $(cat "$tmp/cwd") == "$wt" ]]
+[[ $(git -C "$tmp/fleet/sample.git" rev-parse --is-bare-repository) == true ]]
+grep -Fxq gpt-6.3-astra "$tmp/args"
+grep -Fxq model_reasoning_effort=low "$tmp/args"
+grep -Fxq danger-full-access "$tmp/args"
+grep -Fq 'sample#51' "$tmp/prompt"
+[[ $(cat "$tmp/prompt") != *"work in progress"* ]]
+
+git -C "$tmp/source" commit -qm upstream --allow-empty
+echo draft > "$wt/file"
+"$run" sample 51
+[[ $(git -C "$wt" rev-parse origin/main) == "$(git -C "$tmp/source" rev-parse HEAD)" ]]
+grep -Fq '?? file' "$tmp/prompt"
+grep -Fq "Continue it; don't start over." "$tmp/prompt"
+git -C "$wt" add file
+git -C "$wt" commit -qm 'partial work'
+git -C "$tmp/fleet/sample.git" worktree remove "$wt"
+"$run" sample 51
+grep -Fq 'partial work' "$tmp/prompt"
+grep -Fq "Continue it; don't start over." "$tmp/prompt"
+[[ ! -e $tmp/actions ]]
+
+expect_stuck() {
+  : > "$tmp/actions"
+  if "$run" sample 51; then exit 1; fi
+  grep -q 'issue comment 51' "$tmp/actions"
+  grep -q 'issue edit 51 .*--add-label stuck' "$tmp/actions"
+}
+EXIT_CODE=7 expect_stuck
+REPORT='Blocked: cannot push' expect_stuck
+STATE=NONE expect_stuck
+
+for STATE in NONE OPEN; do
+  "$run" --prune
+  [[ -d $wt ]]
+done
+for STATE in CLOSED MERGED; do
+  echo edit >> "$wt/file"
+  "$run" --prune
+  grep -q edit "$wt/file"
+  git -C "$wt" restore file
+  touch "$wt/untracked"
+  "$run" --prune
+  [[ -f $wt/untracked ]]
+  rm "$wt/untracked"
+  PR_HEAD=$(git -C "$wt" rev-parse HEAD^) "$run" --prune
+  [[ -d $wt ]]
+  "$run" --prune
+  [[ ! -e $wt ]]
+  STATE=OPEN "$run" sample 51
+done
+echo 'fleet launcher ok'
