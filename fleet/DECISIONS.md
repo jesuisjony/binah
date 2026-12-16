@@ -25,3 +25,8 @@
 | D17 | Keep sensitive details private | Fleet repos: omit sizing amounts, addresses, and secrets from public issue and PR titles and bodies. | 2026-12-14 [Rules](../rules.md#ci-baseline-every-repo) | until revoked | none |
 | D18 | Launch ready issues | Fleet repos: during the daily digest, Cat starts open ready issues without a linked open PR through fleet/run.sh. | 2026-12-13 [Rules](../rules.md) | until revoked | none |
 | D19 | Opt into release merges | Fleet repos: enable squash auto-merge for Release Please PRs only when the repo opts in and requires checks. | 2026-12-16 [Rules](../rules.md#changelog) | until revoked | none |
+| D20 | Auto-merge davar releases | davar: use binah's reusable Release Please workflow with squash auto-merge enabled for release PRs. Merging tags the release and updates the changelog without deploying to production. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
+| D21 | Auto-merge whale releases | whale: use binah's reusable Release Please workflow with squash auto-merge enabled for release PRs. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
+| D22 | Auto-merge whale signer PRs | whale signer PRs only: squash auto-merge when checks pass. Jhonny decided this in Refa's chat on Dec 7, 2026 and confirmed it on Dec 16, 2026. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
+| D23 | Keep the dispatcher parked | Fleet repos: run the dispatcher manually only. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
+| D24 | Leave the private research store undecided | Fleet repos: Jhonny has yet to choose a private research store. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
