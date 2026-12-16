@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.4, 2026-12-16)
+# Agent-friendly refactoring rules (v7.5, 2026-12-16)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -147,7 +147,8 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
-- 7.4 (2026-12-16): The required `verify / verify` check enforces rule 6. The Claude Code hook, settings, and skills link are optional.
+- 7.5 (2026-12-16): The required `verify / verify` check enforces rule 6. The Claude Code hook, settings, and skills link are optional.
+- 7.4 (2026-12-16): Cat uses one waiting label per issue and reserves `stuck` for runner failures. The runner posts the first `BLOCKED` line on the issue.
 - 7.3 (2026-12-14): Fleet repos can require a PR label for changes to selected paths. The gate passes PR labels and fetches full history by default.
 - 7.2 (2026-12-14): The public-text check flags sensitive issue and PR text. Only pana and lee should require it.
 - 7.1 (2026-12-14): Cat uses `fleet/run.sh` to share a bare clone across issue worktrees, resume unfinished jobs and prune clean worktrees during the daily digest.

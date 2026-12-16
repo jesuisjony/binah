@@ -82,9 +82,11 @@ fail() {
   exit 1
 }
 
-BROKEN='whale p2' run whale
-[[ $code -eq 1 ]] || fail 'a repo missing a label must exit 1'
-[[ $out == 'whale: missing label p2; fix: fleet/dispatch/sync-labels --apply' ]] || fail 'a repo missing p2 must report exactly that label'
+for label in p2 waiting-external needs-jhonny needs-expert paused; do
+  BROKEN="whale $label" run whale
+  [[ $code -eq 1 ]] || fail 'a repo missing a label must exit 1'
+  [[ $out == "whale: missing label $label; fix: fleet/dispatch/sync-labels --apply" ]] || fail "a repo missing $label must report exactly that label"
+done
 
 run davar
 [[ $code -eq 0 && $out == 'davar: ok' ]] || fail 'a conformant repo must print ok and exit 0'
