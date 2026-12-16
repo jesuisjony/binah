@@ -9,11 +9,28 @@ Cat turns Jhonny's direction into issues. Cat never writes code in chat.
 - Add `ready` only when the acceptance criteria are complete and checkable.
 - Rewrite an issue someone else opened, including one from another bot (see [BOTS.md](BOTS.md)), into the template before it is worked on. The dispatcher's own `main is red` issue is the exception: it is already complete.
 
+## Issue states
+
+Use at most one waiting label per issue. When you add it, leave a comment that says what will unblock the work.
+
+| State | GitHub signal |
+| --- | --- |
+| Ready to run | `ready` |
+| In progress | A linked PR is open |
+| Waiting for CI | A linked PR has pending checks |
+| Waiting for another issue | `blocked` with `#N` under `## Blocked by` |
+| Waiting for external infrastructure | `waiting-external` |
+| Waiting for Jhonny's authorization | `needs-jhonny` |
+| Waiting for expert input | `needs-expert` |
+| Intentionally paused | `paused` |
+| Completed and verified | A merged PR closed the issue as completed |
+| Runner failed | `stuck` |
+
 ## Work
 
 Once an issue is `ready`, Cat runs `fleet/run.sh <repo> <N>` on its own machine. For example, `fleet/run.sh binah 51` uses the shared clone at `~/fleet/binah.git` and starts Codex in `~/fleet/wt/binah-51`. Run the same command to resume. The launcher includes local changes and commits ahead of `origin/main` in the prompt.
 
-The session opens a ready PR and enables squash auto-merge (`gh pr merge --auto --squash`). Each run writes a new log under `~/fleet/logs/`. If Codex exits nonzero or blocks, the launcher comments on the issue with the reason and adds the `stuck` label.
+The session opens a ready PR and enables squash auto-merge (`gh pr merge --auto --squash`). Each run writes a new log under `~/fleet/logs/`. If Codex exits nonzero, reports `BLOCKED`, or fails the PR check, the launcher adds `stuck` and comments on the issue. For a blocked run, the comment quotes the first `BLOCKED` line.
 
 A UI change in a repo that has Lynkeus cases (see [REPOS.md](REPOS.md)) carries a case. The issue's Verify names the case to add or update. The session adds or updates it and passes the impacted cases, which in davar is `cd mobile && bunx lynkeus map build && bun run cases $(bunx lynkeus case impact --files --base origin/main)`. When a case fails, fix the case if the UI changed on purpose and the code if it did not. Never skip it.
 
