@@ -30,3 +30,4 @@
 | D22 | Auto-merge whale signer PRs | whale signer PRs only: squash auto-merge when checks pass. Jhonny decided this in Refa's chat on Dec 7, 2026 and confirmed it on Dec 16, 2026. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
 | D23 | Keep the dispatcher parked | Fleet repos: run the dispatcher manually only. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
 | D24 | Leave the private research store undecided | Fleet repos: Jhonny has yet to choose a private research store. | 2026-12-16 Jhonny, Grok Bot chat Dec 16 2026 | until revoked | none |
+| D25 | Use Jhonny's fine-grained PAT for releases | davar and whale release automation only: use Jhonny's fine-grained PAT stored in the `RELEASE_PLEASE_TOKEN` Actions secret. | 2026-12-16 Jhonny, Dec 16 2026 | until revoked | none |
