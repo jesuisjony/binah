@@ -74,6 +74,25 @@ def references(row, field, name):
     return {ref["number"] for ref in row[field] if ref.get("repository", {}).get("name", name) == name}
 
 
+def api_rows(path):
+    for page in gh.json("api", path, "--paginate", "--slurp"):
+        yield from page
+
+
+def deployment(repo, commit):
+    if not commit:
+        return dict(deployed=None)
+    path = f"repos/{repo}/deployments"
+    try:
+        for deploy in api_rows(f"{path}?sha={commit['oid']}"):
+            for status in api_rows(f"{path}/{deploy['id']}/statuses"):
+                if status["state"] == "success":
+                    return dict(deployed=True, deployment_url=status["url"])
+    except GhError:
+        return dict(deployed=None)
+    return dict(deployed=False)
+
+
 def snapshot(name, now, guarded):
     repo = f"jesuisjony/{name}"
     since = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -96,7 +115,9 @@ def snapshot(name, now, guarded):
             refs.update(by_issue.get(row["number"], ()))
             issues.append(issue(repo, row, [prs[n] for n in sorted(refs) if n in prs]))
         merged = gh.json("pr", "list", "-R", repo, "--state", "merged", "--search", f"merged:>={since}",
-                         "--limit", "500", "--json", "number,title,url,mergedAt")
+                         "--limit", "500", "--json", "number,title,url,mergedAt,mergeCommit")
+        for row in merged:
+            row.update(deployment(repo, row["mergeCommit"]))
         needs = [i for i in issues if "needs-jhonny" in i["labels"]]
         needs.extend(p for p in prs.values() if p["ci"] == "green" and guarded.intersection(p["labels"]))
         return dict(name=name, main_ci=ci, issues=issues, open_prs=list(prs.values()), merged=merged, needs_jhonny=needs)
@@ -115,6 +136,11 @@ def markdown(repo):
         print(f"### {title} ({len(repo[field])})")
         for row in repo[field]:
             details = [row[key] for key in ("state", "ci", "mergedAt") if key in row]
+            if field == "merged":
+                if row["deployed"]:
+                    details.append(f"[deployed]({row['deployment_url']})")
+                else:
+                    details.append("deploy status unknown" if row["deployed"] is None else "no deploy record")
             if field == "open_prs":
                 details.extend([f"{row['age_hours']}h", "auto-merge " + ("on" if row["auto_merge"] else "off")])
             details.extend(k for k in ("launch", "unblocked", "untemplated", "draft", "release", "green_no_automerge")
@@ -135,7 +161,8 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=4) as pool:
         repos = list(pool.map(lambda name: snapshot(name, now, guarded), names))
     if args.json:
-        print(json.dumps({"repos": repos}))
+        merged = [dict(row, repo=repo["name"]) for repo in repos for row in repo.get("merged", [])]
+        print(json.dumps({"repos": repos, "merged": merged}))
     else:
         for repo in repos:
             markdown(repo)

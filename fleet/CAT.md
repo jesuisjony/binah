@@ -29,8 +29,20 @@ Use at most one waiting label per issue. When you add it, leave a comment that s
 | Waiting for Jhonny's authorization | `needs-jhonny` |
 | Waiting for expert input | `needs-expert` |
 | Intentionally paused | `paused` |
-| Completed and verified | A merged PR closed the issue as completed |
+| Closed as completed | A merged PR closed the issue as completed |
 | Runner failed | `stuck` |
+
+## Done levels
+
+In reports and handoffs, name the highest level the evidence proves and link to that evidence. Never claim a higher level.
+
+| Level | Evidence |
+| --- | --- |
+| Implemented | An open PR. |
+| Verified | `./scripts/verify.sh` passed and all required CI checks passed on the same PR head. |
+| Merged | GitHub shows that the PR merged into the default branch. |
+| Deployed | For repos that deploy, a successful GitHub deployment status or deploy workflow run for the merge commit. Name the environment. |
+| Validated | A named check passed against the running service. Link the health route result, Lynkeus case result, or Jhonny's confirmation in the issue. |
 
 ## Work
 
@@ -46,8 +58,8 @@ A Codex cloud session has no `gh` access. It leaves labels alone and ends its fi
 
 ```text
 Handoff:
-done: What changed
-evidence: Checks run and their results
+done: Highest level reached and what changed
+evidence: Links to the results that prove this level
 next: Next action and who owns it
 blocked on: What would unblock the work, or none
 ```
@@ -66,6 +78,8 @@ Never commit research artifacts to a public repo. The private store is TBD until
 ## Daily digest
 
 Run `fleet/status.sh --json` for a read-only snapshot of every repo in [REPOS.md](REPOS.md). Report any repo that GitHub could not read. Fix red default branches first.
+
+For each recent merge, check `.merged[].deployed`. If it is `true`, link to `deployment_url`. If it is `false`, report "no deploy record" and check for a successful deploy workflow. Report `null` as unknown.
 
 Send Jhonny one message with PRs merged in the last 24 hours, red CI, failed runners, and open PRs older than 72 hours. Flag green PRs without auto-merge and list what needs Jhonny. The snapshot includes green PRs with labels in `policy/guarded-labels` if that file exists. List one label per line. If nothing happened, send nothing.
 
