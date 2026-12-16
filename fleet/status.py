@@ -1,0 +1,141 @@
+import argparse
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from dispatch.dispatch import Gh, GhError, m
+
+FLEET = Path(__file__).resolve().parent
+WAITING = ("blocked", "stuck", "waiting-external", "needs-jhonny", "needs-expert", "paused")
+FIELDS = "number,title,url,labels,"
+gh = Gh()
+
+
+def verdict(checks):
+    results = {(c.get("conclusion") or c.get("state") or "pending").lower() for c in checks}
+    if results - {"success", "skipped", "neutral", "pending", "expected"}:
+        return "red"
+    if results & {"pending", "expected"}:
+        return "pending"
+    return "green" if "success" in results else "unknown"
+
+
+def main_ci(repo):
+    runs = gh.json("run", "list", "-R", repo, "--branch", gh.default_branch(repo),
+                   "--event", "push", "--status", "completed", "--limit", "100", "--json", "workflowDatabaseId,workflowName,status,conclusion")
+    latest = {}
+    for run in runs:
+        if run["status"] == "completed":
+            latest.setdefault(run.get("workflowDatabaseId", run["workflowName"]), run)
+    return verdict(latest.values())
+
+
+def item(row):
+    return dict(number=row["number"], title=row["title"], url=row["url"],
+                labels=[label["name"] for label in row["labels"]])
+
+
+def pull_request(row, now):
+    pr = item(row)
+    age = now - datetime.fromisoformat(row["createdAt"].replace("Z", "+00:00"))
+    ci = verdict(row["statusCheckRollup"] or [])
+    auto = row["autoMergeRequest"] is not None
+    return dict(pr, ci=ci, draft=row["isDraft"], auto_merge=auto, age_hours=int(age.total_seconds() // 3600),
+                green_no_automerge=ci == "green" and not auto, release="autorelease: pending" in pr["labels"])
+
+
+def unblocked(repo, body):
+    section = re.search(r"(?ims)^## Blocked by[ \t]*\n(.*?)(?=^## |\Z)", body)
+    refs = re.findall(r"\b([\w.-]+/[\w.-]+)#(\d+)|(?<!\w)#(\d+)", section[1]) if section else []
+    return bool(refs) and all(gh.json("issue", "view", num or local, "-R", slug or repo,
+                                      "--json", "state")["state"] == "CLOSED" for slug, num, local in refs)
+
+
+def issue(repo, row, linked):
+    data = item(row)
+    labels = data["labels"]
+    wait = next((s for s in WAITING if s in labels), None)
+    state = "ready" if "ready" in labels else "open"
+    if linked:
+        state = "waiting-ci" if any(p["ci"] == "pending" for p in linked) else "in-progress"
+    body = row["body"].replace("\r\n", "\n")
+    headings = {line.strip().lower() for line in body.splitlines()}
+    templated = bool(set(m.PRIORITIES).intersection(labels)) and {"## acceptance criteria", "## verify"} <= headings
+    handoff = next((c["body"].splitlines()[0] for c in reversed(row["comments"])
+                    if c["body"].startswith("Handoff:")), None)
+    return dict(data, state=wait or state, launch=not wait and state == "ready",
+                unblocked=wait in ("blocked", "stuck") and unblocked(repo, body),
+                untemplated=not templated, handoff=handoff, linked_prs=[p["number"] for p in linked])
+
+
+def references(row, field, name):
+    return {ref["number"] for ref in row[field] if ref.get("repository", {}).get("name", name) == name}
+
+
+def snapshot(name, now, guarded):
+    repo = f"jesuisjony/{name}"
+    since = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        ci = main_ci(repo)
+        pulls = gh.json("pr", "list", "-R", repo, "--state", "open", "--limit", "500", "--json",
+                        FIELDS + "isDraft,autoMergeRequest,createdAt,statusCheckRollup,closingIssuesReferences")
+        by_issue = {}
+        prs = {}
+        for pull in pulls:
+            number = pull["number"]
+            prs[number] = pull_request(pull, now)
+            for n in references(pull, "closingIssuesReferences", name):
+                by_issue.setdefault(n, set()).add(number)
+        rows = gh.json("issue", "list", "-R", repo, "--state", "open", "--limit", "500", "--json",
+                       FIELDS + "body,comments,closedByPullRequestsReferences")
+        issues = []
+        for row in rows:
+            refs = references(row, "closedByPullRequestsReferences", name)
+            refs.update(by_issue.get(row["number"], ()))
+            issues.append(issue(repo, row, [prs[n] for n in sorted(refs) if n in prs]))
+        merged = gh.json("pr", "list", "-R", repo, "--state", "merged", "--search", f"merged:>={since}",
+                         "--limit", "500", "--json", "number,title,url,mergedAt")
+        needs = [i for i in issues if "needs-jhonny" in i["labels"]]
+        needs.extend(p for p in prs.values() if p["ci"] == "green" and guarded.intersection(p["labels"]))
+        return dict(name=name, main_ci=ci, issues=issues, open_prs=list(prs.values()), merged=merged, needs_jhonny=needs)
+    except (GhError, ValueError, KeyError, TypeError) as error:
+        return dict(name=name, error=str(error))
+
+
+def markdown(repo):
+    print(f"## {repo['name']}")
+    if "error" in repo:
+        print("Unreadable", repo["error"])
+        return
+    print("Main CI", repo["main_ci"])
+    for field, title in [("issues", "Issues"), ("open_prs", "Open PRs"), ("merged", "Merged in 24h"),
+                         ("needs_jhonny", "Needs Jhonny")]:
+        print(f"### {title} ({len(repo[field])})")
+        for row in repo[field]:
+            details = [row[key] for key in ("state", "ci", "mergedAt") if key in row]
+            if field == "open_prs":
+                details.extend([f"{row['age_hours']}h", "auto-merge " + ("on" if row["auto_merge"] else "off")])
+            details.extend(k for k in ("launch", "unblocked", "untemplated", "draft", "release", "green_no_automerge")
+                           if row.get(k))
+            if row.get("handoff"):
+                details.append(row["handoff"])
+            print(f"- [#{row['number']}]({row['url']}) {row['title']} · {', '.join(details)}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    names = re.findall(r"^\| ([a-z0-9_.-]+) \|", (FLEET / "REPOS.md").read_text(), re.M)
+    policy = FLEET.parent / "policy/guarded-labels"
+    guarded = set(policy.read_text().splitlines()) if policy.exists() else set()
+    now = datetime.now(timezone.utc)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        repos = list(pool.map(lambda name: snapshot(name, now, guarded), names))
+    if args.json:
+        print(json.dumps({"repos": repos}))
+    else:
+        for repo in repos:
+            markdown(repo)
