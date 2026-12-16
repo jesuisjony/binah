@@ -1,6 +1,6 @@
 # Fleet dispatcher
 
-A local dispatcher with no LLM in its own logic. Jhonny runs it by hand on their own machine; scheduled and unattended runs are parked (see `fleet/LEARNINGS.md`). It picks ready issues across the fleet, starts a coding agent on each, checks the result itself, and writes `state.json`. Only the agent sessions use a model.
+The dispatcher is parked and Claude-only. Cat uses [`fleet/run.sh`](../run.sh) to run Codex. The instructions below describe the parked dispatcher.
 
 ## What one run does
 
