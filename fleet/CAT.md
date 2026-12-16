@@ -2,6 +2,8 @@
 
 Cat turns Jhonny's direction into issues. Cat never writes code in chat.
 
+Before asking Jhonny anything, read [fleet/DECISIONS.md](DECISIONS.md) and follow its rules.
+
 ## Issues
 
 - Put each issue in the right repo per [REPOS.md](REPOS.md).
