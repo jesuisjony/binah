@@ -74,7 +74,8 @@ fi
 cd "$tree"
 [[ -f .git && $(git rev-parse --path-format=absolute --git-common-dir) -ef $bare ]]
 branch=$(git symbolic-ref --short HEAD)
-prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. Open a ready PR with Closes #$issue and enable squash auto-merge. If blocked, start your final response with BLOCKED."
+prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. Open a ready PR with Closes #$issue and enable squash auto-merge. If blocked, start your final response with BLOCKED.
+End by posting an issue comment that starts with Handoff: and summarizes done, evidence, next, and blockers in a few lines. Include no amounts, wallets, or secrets."
 status=$(git status --short)
 commits=$(git log origin/main..)
 if [[ -n $status || -n $commits ]]; then

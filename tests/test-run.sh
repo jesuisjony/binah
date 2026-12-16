@@ -46,6 +46,9 @@ wt=$tmp/fleet/wt/sample-51
 grep -Fxq gpt-6.3-astra "$tmp/args"
 grep -Fxq model_reasoning_effort=low "$tmp/args"
 grep -Fxq danger-full-access "$tmp/args"
+grep -Fq 'issue comment that starts with Handoff:' "$tmp/prompt"
+grep -Fq 'done, evidence, next, and blockers' "$tmp/prompt"
+grep -Fq 'no amounts, wallets, or secrets' "$tmp/prompt"
 grep -Fq 'sample#51' "$tmp/prompt"
 [[ $(cat "$tmp/prompt") != *"work in progress"* ]]
 
