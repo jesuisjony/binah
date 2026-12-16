@@ -1,8 +1,10 @@
 # CI babysit
 
-How the environment maintainer starts one fix agent for a failing pull request or a failing `main` build.
+Status: parked
 
-## When
+No CI babysit claims were found on 2026-12-16. This procedure would start one fix agent for a failing pull request or a failing `main` build.
+
+## Proposed trigger
 
 When a workflow run on an open pull request or on `main` finishes with a failure.
 

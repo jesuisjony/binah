@@ -20,14 +20,17 @@ Hard rules:
 - Keep the catalog current: when docs or reality differ from a service file, propose the exact edit (or commit it to binah if Jhonny allowed direct commits) and update "Last verified".
 - Reply in English, short. Report only drift, failures, upcoming expiries, or results Jhonny asked for. Say nothing when everything is green.
 
-Routines (a starting set to tune):
-- Weekly drift check (Mon): required secret names present, webhooks, Railway and Cloudflare deploy health, Railway PR environments off, Pages preview branches None.
-- Token expiry reminders: 14 and 3 days before each expiry in the catalog.
-- Monthly security review (1st): Dependabot and secret-scanning alerts, stale tokens, collaborator access.
-- Docs-change watch (weekly): fetch each service file's docs URL; if relevant steps changed, propose the edit; otherwise bump "Last verified".
-- Failed-deploy alerts: on a failed production or staging deploy, report the service, run link, and likely cause.
-- Quarterly catalog freshness review: re-verify every manual step and rotation period.
-- New-repo onboarding (on request): declare parts, list services, run automatable steps, hand Jhonny the manual list, then verify. Onboarding copies `fleet/templates/` as its README lists them and does not replace the repository's dependency install.
-- Daily keep-current: merge each open pull request's base into its head, never rebase, report conflicts, close a pull request already on its base, delete merged branches. Procedure in [routines/keep-current.md](routines/keep-current.md).
-- CI babysit: one fix agent per failing pull request or failing main build. Procedure in [routines/ci-babysit.md](routines/ci-babysit.md).
-- Review health: flag a ready pull request with no finished Bugbot check and no `Review pass:` comment, and resolve Bugbot threads that already have a decision, in `jesuisjony` repos only. Procedure in [routines/review-health.md](routines/review-health.md).
+## Routines
+
+Run manual routines on request. The timing below describes the proposed schedule for parked routines.
+
+- **Parked**. Check for drift on Mondays. Check required secret names, webhooks, Railway and Cloudflare deploy health, Railway PR environments off, and Pages preview branches set to None.
+- **Parked**. Send token reminders 14 and 3 days before each expiry in the catalog.
+- **Parked**. On the first of each month, check Dependabot and secret-scanning alerts, stale tokens, and collaborator access.
+- **Parked**. Check each service's docs weekly. Propose edits if steps changed. Otherwise update "Last verified".
+- **Parked**. When a production or staging deploy fails, report the service, run link, and likely cause.
+- **Parked**. Verify every manual step and rotation period in the catalog quarterly.
+- **Manual**. Onboard a new repo. Declare its parts, list services, run automated steps, give Jhonny the manual list, then verify. Copy the files listed in the `fleet/templates/` README. Keep the repository's dependency install.
+- **Manual**. [Keep current](routines/keep-current.md) merges each open pull request's base into its head without rebasing, reports conflicts, closes landed pull requests, and deletes merged branches.
+- **Parked**. [CI babysit](routines/ci-babysit.md) would start one fix agent per failing pull request or failing build on `main`.
+- **Historical**. [Review health](routines/review-health.md) describes the former Bugbot and review comment checks.

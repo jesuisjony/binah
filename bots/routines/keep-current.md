@@ -1,10 +1,8 @@
 # Keep current
 
-How the environment maintainer updates open pull requests once a day.
+Status: manual
 
-## When
-
-Daily. Also after a merge to `main` when several pull requests are open.
+Run on request. No daily sweep is scheduled in this repository.
 
 ## What to run
 
