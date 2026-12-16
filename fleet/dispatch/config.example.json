@@ -1,5 +1,6 @@
 {
   "repos": [
+    {"repo": "jesuisjony/fomo", "path": "~/fomo"},
     {"repo": "jesuisjony/davar", "path": "~/davar"},
     {"repo": "jesuisjony/pana", "path": "~/pana"},
     {"repo": "jesuisjony/whale", "path": "~/whale"},

@@ -58,7 +58,9 @@ check_link() {
   entries=$(git ls-files -s -- "$link")
   exact=$(printf '%s\n' "$entries" | awk -F '\t' -v p="$link" '$2 == p { print $1 }')
   if [[ -z $entries ]]; then
-    failures+=("$link is not tracked; $fix")
+    if [[ -e $link || -L $link ]]; then
+      failures+=("$link is not tracked; $fix")
+    fi
     return
   fi
   if [[ -z $exact ]]; then

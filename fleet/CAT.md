@@ -34,6 +34,20 @@ The session opens a ready PR and enables squash auto-merge (`gh pr merge --auto 
 
 A UI change in a repo that has Lynkeus cases (see [REPOS.md](REPOS.md)) carries a case. The issue's Verify names the case to add or update. The session adds or updates it and passes the impacted cases, which in davar is `cd mobile && bunx lynkeus map build && bun run cases $(bunx lynkeus case impact --files --base origin/main)`. When a case fails, fix the case if the UI changed on purpose and the code if it did not. Never skip it.
 
+### Codex cloud sessions
+
+A Codex cloud session has no `gh` access. It leaves labels alone and ends its final message with this block.
+
+```text
+Handoff:
+done: What changed
+evidence: Checks run and their results
+next: Next action and who owns it
+blocked on: What would unblock the work, or none
+```
+
+Cat posts the block on the issue. When the linked PR is green, Cat enables squash auto-merge unless the PR is guarded. If work must wait, Cat sets the matching waiting label from [Issue states](#issue-states).
+
 ## Daily digest
 
 During the daily digest, Cat runs `fleet/run.sh --prune` to remove clean worktrees whose PRs have merged or closed. Cat then starts work on every open `ready` issue with no linked open PR.
