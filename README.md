@@ -25,3 +25,15 @@ Rule changes get a changelog line.
 - 2026-10-13: added setup/signing.md (per-actor keys; connector commits are unsigned); expanded cursor.md (cloud environments) and expo.md (EAS pipeline with decision table); security.md key separation and token scopes.
 - 2026-10-13: added the setup catalog (process, template, six service files) and the Environment maintainer bot.
 - 2026-10-13: initial rules v4.1 and merge playbook.
+
+## Cloud CI setup
+
+For a Debian 13 amd64 Cloud workspace with Node 24, npm, curl, dpkg and a writable home, use this setup command as the workspace user.
+
+```bash
+bash /workspace/binah/scripts/setup-cloud-ci.sh
+```
+
+It installs pinned build tools outside the checkout, checks the PostgreSQL and rustup downloads and replaces the activation file only after smoke checks. Run `bash /workspace/binah/scripts/smoke-cloud-ci.sh` as a non-root user to test an isolated PostgreSQL instance over a private socket. The setup needs access to npm, Debian packages and the Rust distribution server. Refresh package pins and digests together when the base image or upstream packages change.
+
+From each repository root, run `source /workspace/.cloud-dev/activate-ci.sh` before `./scripts/verify.sh`. For Davar, first set `TMPDIR` to a private directory created with `mktemp -d /var/tmp/davar.XXXXXXXX` and export it. The setup does not configure GitHub credentials or publish Cloud settings.
