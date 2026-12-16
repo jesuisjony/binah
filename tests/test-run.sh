@@ -71,6 +71,9 @@ expect_stuck() {
 }
 EXIT_CODE=7 expect_stuck
 REPORT='Blocked: cannot push' expect_stuck
+REPORT=$'BLOCKED waiting for access\nPrivate details\nBLOCKED another reason' expect_stuck
+grep -Fxq 'issue comment 51 -R jesuisjony/sample --body BLOCKED waiting for access' "$tmp/actions"
+if grep -Eq 'Private details|another reason|blocked-by' "$tmp/actions"; then exit 1; fi
 STATE=NONE expect_stuck
 
 for STATE in NONE OPEN; do

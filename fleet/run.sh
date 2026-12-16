@@ -91,12 +91,11 @@ if (( code != 0 )); then
   reason="Codex exited with status $code."
   exit "$code"
 fi
-reason="Could not verify the pull request on GitHub."
-state=$(pr_state "$repo" "$tree")
-if grep -Eiq '^[[:space:]*#]*blocked([[:space:][:punct:]]|$)' <<<"$report"; then
-  reason="Codex reported that the run was blocked. See the local run log."
+if reason=$(grep -Eim1 '^[[:space:]*#]*blocked([[:space:][:punct:]]|$)' <<<"$report"); then
   exit 1
 fi
+reason="Could not verify the pull request on GitHub."
+state=$(pr_state "$repo" "$tree")
 if [[ $state != OPEN && $state != MERGED ]]; then
   reason="No ready or merged pull request matches the current commit."
   exit 1

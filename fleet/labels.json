@@ -3,7 +3,11 @@
   {"name": "p2", "color": "d93f0b", "description": "Do next"},
   {"name": "p3", "color": "fbca04", "description": "Do when there is time"},
   {"name": "ready", "color": "0e8a16", "description": "Fully specified and ready to start"},
-  {"name": "stuck", "color": "d93f0b", "description": "The dev runner failed or blocked"},
-  {"name": "blocked", "color": "24292f", "description": "Waiting on another issue or a decision"},
+  {"name": "stuck", "color": "d93f0b", "description": "The runner failed; retry or fix the runner"},
+  {"name": "blocked", "color": "24292f", "description": "Waiting for another issue"},
+  {"name": "waiting-external", "color": "bfdadc", "description": "Waiting for external infrastructure or account access"},
+  {"name": "needs-jhonny", "color": "5319e7", "description": "Waiting for Jhonny's authorization"},
+  {"name": "needs-expert", "color": "0052cc", "description": "Waiting for an expert's input"},
+  {"name": "paused", "color": "ededed", "description": "Work is intentionally paused"},
   {"name": "pstack-upstream", "color": "1d76db", "description": "The fix belongs upstream in pstack"}
 ]
