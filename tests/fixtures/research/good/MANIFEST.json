@@ -1,0 +1,23 @@
+{
+  "study": "example",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "command": "make example",
+  "data_sources": ["synthetic"],
+  "start_date": "2025-01-01",
+  "end_date": "2025-01-31",
+  "holdout_used": true,
+  "artifacts": [
+    {
+      "file": "report.txt",
+      "size_bytes": 8,
+      "sha256": "13550350a8681c84c861aac2e5b440161c2b33a3e4f302ac680ca5b686de48de",
+      "storage_ref": "example/01"
+    },
+    {
+      "file": "replay.txt",
+      "size_bytes": 7,
+      "sha256": "aaf9ff488e0767da5ea1d56118e6f65a16c5633b0cefc1fa089bd3ab1810613d",
+      "storage_ref": "example/02"
+    }
+  ]
+}

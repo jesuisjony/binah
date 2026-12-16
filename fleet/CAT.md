@@ -54,6 +54,15 @@ blocked on: What would unblock the work, or none
 
 Cat posts the block on the issue. When the linked PR is green, Cat enables squash auto-merge unless the PR is guarded. If work must wait, Cat sets the matching waiting label from [Issue states](#issue-states).
 
+### Research handoff
+
+Never commit research artifacts to a public repo. The private store is TBD until Jhonny chooses it.
+
+1. Upload the artifacts to the private store. Record an opaque ID for each file. Use only letters, digits, dots, underscores, slashes, colons, and hyphens. Keep URLs and credentials private.
+2. Copy the [example manifest](../tests/fixtures/research/good/MANIFEST.json) to `research/<study>/MANIFEST.json` in the strategy repo. Record the producing commit, reproduction command, data sources, date range, and each file's size in bytes and SHA-256. Once you use the holdout, keep `holdout_used` true for that holdout.
+3. Check that the manifest contains no strategy parameters or results, including in the command. Run Binah's `scripts/check-research-manifest.sh <manifest> [dir]`. Supply the download directory to verify every file.
+4. Commit the manifest and post a `Handoff:` comment on the issue with a permanent link to that commit's manifest.
+
 ## Daily digest
 
 Run `fleet/status.sh --json` for a read-only snapshot of every repo in [REPOS.md](REPOS.md). Report any repo that GitHub could not read. Fix red default branches first.
