@@ -1,6 +1,6 @@
 # Merge playbook
 
-Version: 7.10 (matches rules.md).
+Version: 7.11 (matches rules.md).
 
 PR state follows rules.md. Agents open PRs ready against `main` and enable auto-merge (`gh pr merge --auto --squash`), and GitHub squash-merges a PR once `verify / verify` is green. Current work does not use integration branches, stack limits, restack or Bugbot.
 
