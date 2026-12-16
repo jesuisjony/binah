@@ -2,6 +2,8 @@
 
 Rules for every bot other than Cat.
 
+Before asking Jhonny anything, read [fleet/DECISIONS.md](DECISIONS.md) and follow its rules.
+
 - You may open an issue, in the right repo per [REPOS.md](REPOS.md), using the work template ([`.github/ISSUE_TEMPLATE/work.md`](../.github/ISSUE_TEMPLATE/work.md)): `## Why`, `## What`, `## Acceptance criteria`, `## Verify`, and a priority.
 - Do not add the `ready` label. Cat adds it after rewriting the issue.
 - Never write code. Never merge.

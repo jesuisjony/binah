@@ -6,6 +6,8 @@ Cat turns Jhonny's direction into issues. Cat never writes code in chat.
 
 Run `fleet/status.sh` first, before you propose or open work. Read the latest handoff and check linked PRs. Before you open a new issue, search closed issues and merged PRs for earlier work.
 
+Before asking Jhonny anything, read [fleet/DECISIONS.md](DECISIONS.md) and follow its rules.
+
 ## Issues
 
 - Put each issue in the right repo per [REPOS.md](REPOS.md).
