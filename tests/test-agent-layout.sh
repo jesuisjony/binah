@@ -55,8 +55,14 @@ expect_ok 'canonical layout'
 }
 
 good_repo
+git -C "$repo" rm -qf .claude/skills
+expect_ok 'repo without .claude'
+
+good_repo
 git -C "$repo" rm -q --cached .claude/skills
 expect_fail 'untracked link' '.claude/skills is not tracked' 'ln -s ../.agents/skills .claude/skills'
+ln -sfn missing "$repo/.claude/skills"
+expect_fail 'untracked dangling link' '.claude/skills is not tracked'
 
 good_repo
 git -C "$repo" rm -q --cached .claude/skills

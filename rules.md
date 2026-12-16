@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.3, 2026-12-14)
+# Agent-friendly refactoring rules (v7.4, 2026-12-16)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -13,7 +13,7 @@ Order of work: 1) codebase (data structures, algorithms, agent-friendly framewor
 3. Lint before cleanup. A bad pattern first gets a lint rule so it stops spreading, then gets cleaned up. Lint errors say how to fix the problem. (planned)
 4. Explicit contracts at every boundary. Typed, validated data shapes, defined once and shared. (planned)
 5. Enforced boundaries. Tooling checks the folder and import rules. (planned)
-6. Verification is infrastructure. One fast check command, a way for agents to run and drive the app (pstack /create-verification-skill plus a feature map), and proof (tests, screenshots, video) before a PR counts as done. Enforcement: the Stop hook (`.claude/hooks/stop-verify.sh`) and the required `verify / verify` check run `./scripts/verify.sh`. The verification skill and proof are (planned).
+6. Verification is infrastructure. One fast check command, a way for agents to run and drive the app (pstack /create-verification-skill plus a feature map), and proof (tests, screenshots, video) before a PR counts as done. The required `verify / verify` check enforces this rule by running `./scripts/verify.sh`. The optional Stop hook runs the same command only in Claude Code. The verification skill and proof are (planned).
 7. A short AGENTS.md from `fleet/templates/AGENTS.md`, with three sections: commands, gotchas, and decisions not in the repo. The agent fills it only with facts the prompt gives and never adds a generated overview (purpose, architecture, file layout). A hard rule goes in a hook or in CI, not in AGENTS.md. A line gets added only for a mistake that keeps happening. (planned)
 8. Small PRs that keep behavior the same unless we've decided otherwise, merged as they go. Done means `./scripts/verify.sh` passes locally and CI is green. Work that isn't merged isn't done. Enforcement: auto-merge and the required `verify / verify` check on `main`.
 9. Decisions are recorded in the repo. (planned)
@@ -112,7 +112,7 @@ Applies when one framework or runtime replaces another, for example Rails to Hon
 - Enforcement (planned): a `legacy-names` ratchet check scans the new stack's folders for old-stack names and mechanisms, with a pattern list per migration set in the work issue (for Rails: `RAILS_`, `RACK_ENV`, `bin/rails`, `bin/setup`, `config/environments`, `database.yml`, `ActiveRecord`, `Rails.`). Its baseline starts at zero, so a new match fails the PR. A PR that introduces an old-stack name or mechanism raises the baseline and says in its body which outcome and which external contract need it.
 
 ## Skills
-- Committed skills follow the agentskills.io format (`name` and `description` frontmatter, plus a `compatibility` field when they need software or network access). They live only in `.agents/skills/<name>/SKILL.md` with a frontmatter `name` equal to the folder. `.claude/skills` is a tracked relative symlink to `../.agents/skills`, and nothing is committed under `.cursor/skills`, `.github/skills` or `.codex/skills`. Neither `.agents/` nor AGENTS.md holds a home path such as `/Users/<name>/`. Enforcement: `scripts/check-agent-layout.sh` (planned, see CI baseline).
+- Committed skills follow the agentskills.io format (`name` and `description` frontmatter, plus a `compatibility` field when they need software or network access). They live only in `.agents/skills/<name>/SKILL.md` with a frontmatter `name` equal to the folder. If present, `.claude/skills` must be a tracked relative symlink to `../.agents/skills`, and nothing is committed under `.cursor/skills`, `.github/skills` or `.codex/skills`. Neither `.agents/` nor AGENTS.md holds a home path such as `/Users/<name>/`. Enforcement: `scripts/check-agent-layout.sh` (planned, see CI baseline).
 - A third-party skill outside pstack is installed only after Jhonny reviews its scripts and network calls. (planned)
 
 ## Preview deploys (repos with a hosted site)
@@ -137,7 +137,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 
 ### 2. Off limits
 - Agents do not touch production data, production credentials, or secrets.
-- Keep these out of the agent's machine rather than relying on instructions. Enforcement: `.claude/settings.json` from `fleet/templates/claude-settings.json` denies reading `.env*` and `secrets/`, and GitHub secret scanning and push protection are on. Denying deploys, remote DB commands and force-push is (planned).
+- Keep these out of the agent's machine rather than relying on instructions. GitHub secret scanning and push protection are on. In Claude Code, the optional `fleet/templates/claude-settings.json` also denies reads of `.env*` and `secrets/`. Denying deploys, remote DB commands and force-push is (planned).
 
 ### 3. Green main
 - If `main` goes red, the first action is a revert PR, and nothing else merges until it's green. Enforcement: `scripts/ci-babysit.sh` starts a fix agent for a failing `main` commit.
@@ -147,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.4 (2026-12-16): The required `verify / verify` check enforces rule 6. The Claude Code hook, settings, and skills link are optional.
 - 7.3 (2026-12-14): Fleet repos can require a PR label for changes to selected paths. The gate passes PR labels and fetches full history by default.
 - 7.2 (2026-12-14): The public-text check flags sensitive issue and PR text. Only pana and lee should require it.
 - 7.1 (2026-12-14): Cat uses `fleet/run.sh` to share a bare clone across issue worktrees, resume unfinished jobs and prune clean worktrees during the daily digest.
