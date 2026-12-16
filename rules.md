@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.9, 2026-12-16)
+# Agent-friendly refactoring rules (v7.10, 2026-12-16)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -15,7 +15,7 @@ Order of work: 1) codebase (data structures, algorithms, agent-friendly framewor
 5. Enforced boundaries. Tooling checks the folder and import rules. (planned)
 6. Verification is infrastructure. One fast check command, a way for agents to run and drive the app (pstack /create-verification-skill plus a feature map), and proof (tests, screenshots, video) before a PR counts as done. The required `verify / verify` check enforces this rule by running `./scripts/verify.sh`. The optional Stop hook runs the same command only in Claude Code. The verification skill and proof are (planned).
 7. A short AGENTS.md from `fleet/templates/AGENTS.md`, with three sections: commands, gotchas, and decisions not in the repo. The agent fills it only with facts the prompt gives and never adds a generated overview (purpose, architecture, file layout). A hard rule goes in a hook or in CI, not in AGENTS.md. A line gets added only for a mistake that keeps happening. (planned)
-8. Small PRs that keep behavior the same unless we've decided otherwise, merged as they go. Done means `./scripts/verify.sh` passes locally and CI is green. Work that isn't merged isn't done. Enforcement: auto-merge and the required `verify / verify` check on `main`.
+8. Small PRs that keep behavior the same unless we've decided otherwise, merged as they go. Run `./scripts/verify.sh` locally and wait for green CI before merging. In reports and handoffs, link evidence for the highest [done level](fleet/CAT.md#done-levels) reached. Enforcement: auto-merge and the required `verify / verify` check on `main`.
 9. Record decisions in [fleet/DECISIONS.md](fleet/DECISIONS.md). The required verify check runs `tests/test-decisions.sh` to validate the ledger and scan its public text.
 10. No code comments. (planned)
 11. Native stack. When one stack replaces another, parity means the same observable outcomes, never the same mechanism. Build it the new stack's way (see Stack migrations). (planned)
@@ -147,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.10 (2026-12-16): Cat reports the highest level supported by evidence and checks recent merges for successful deployments.
 - 7.9 (2026-12-16): Research sessions keep artifacts private and link the public manifest in the issue handoff.
 - 7.8 (2026-12-16): Cat uses `fleet/status.sh` for session pickup and the daily digest. Local Codex sessions leave a handoff on the issue.
 - 7.7 (2026-12-16): Cat and other bots consult the decision ledger before asking Jhonny. Verification checks each row and scans the ledger for sensitive text.

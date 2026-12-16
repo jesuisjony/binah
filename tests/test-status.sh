@@ -23,6 +23,20 @@ def item(number, *labels, **fields):
     return dict(number=number, title=f"Item {number}", url=f"https://example.org/{number}",
                 labels=[dict(name=name) for name in labels], **fields)
 
+if command.startswith("api repos/jesuisjony/binah/deployments"):
+    assert "--paginate" in sys.argv and "--slurp" in sys.argv
+    responses = {
+        "?sha=abc": [[{"id": 1}], [{"id": 2}]],
+        "?sha=def": [[{"id": 1}]],
+        "?sha=ghi": [[]],
+        "/1/statuses": [[{"state": "failure"}]],
+        "/2/statuses": [[{"state": "inactive"}], [{"state": "success", "url": "https://example.org/status"}]],
+    }
+    path = sys.argv[2].split("deployments")[1]
+    if path == "?sha=jkl":
+        sys.exit("access denied")
+    print(json.dumps(responses[path]))
+    sys.exit()
 if command not in ("repo view", "run list", "issue list", "issue view", "pr list"):
     with open(os.environ["GH_UNEXPECTED"], "a") as log:
         print(args, file=log)
@@ -56,8 +70,9 @@ elif command == "issue list":
 elif command == "issue view":
     result = {"state": "CLOSED" if "9" in sys.argv else "OPEN"}
 elif "--state merged" in args:
-    assert "merged:>=" in args
-    result = [item(7, mergedAt=ago(1))]
+    assert "merged:>=" in args and "mergeCommit" in args
+    result = [item(n, mergedAt=ago(1), mergeCommit={"oid": sha})
+              for n, sha in enumerate(["abc", "def", "ghi", "jkl"], 7)]
 else:
     result = [item(5, "autorelease: pending", "guarded", isDraft=False, autoMergeRequest=None, createdAt=ago(80),
                    closingIssuesReferences=[], statusCheckRollup=[dict(status="COMPLETED", conclusion="SUCCESS")]),
@@ -76,6 +91,7 @@ echo 'guarded' >"$tmp/policy/guarded-labels"
 jq -e '
   def issue($n): first(.issues[] | select(.number == $n)) // error("missing issue");
   ([.repos[].name] == ["davar", "binah", "fomo"]) and
+  ([.merged[] | select(.repo == "binah") | .deployed] == [true, false, false, null]) and
   any(.repos[]; .name == "davar" and .main_ci == "green") and
   any(.repos[]; .name == "fomo" and (.error | length > 0)) and
   any(.repos[]; .name == "binah" and .main_ci == "red" and
@@ -86,9 +102,14 @@ jq -e '
     (issue(8) | .unblocked == false) and
     any(.open_prs[]; .number == 5 and .green_no_automerge and .release and .age_hours >= 79) and
     any(.open_prs[]; .number == 6 and .ci == "pending" and .green_no_automerge == false) and
-    .merged[0].number == 7)
+    .merged[0].number == 7 and .merged[0].deployment_url == "https://example.org/status" and
+    ([.merged[].deployed] == [true, false, false, null]))
 ' "$tmp/status"
-fleet/status.sh >"$tmp/summary"
+"$tmp/fleet/status.sh" >"$tmp/summary"
+grep -q 'Item 7 .*\[deployed\](https://example.org/status)' "$tmp/summary"
+grep -q 'Item 8 .*no deploy record' "$tmp/summary"
+grep -q 'Item 9 .*no deploy record' "$tmp/summary"
+grep -q 'Item 10 .*deploy status unknown' "$tmp/summary"
 grep -q 'fomo' "$tmp/summary"
 grep -q 'Handoff: done' "$tmp/summary"
 [[ ! -s "$GH_UNEXPECTED" ]]
