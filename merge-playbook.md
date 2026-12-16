@@ -8,7 +8,24 @@ Section 10 (redo a pull request) is current procedure. Sections 0 to 9 record ho
 
 Placeholders: `<base>` is the project base the brief names, `<run>` is the run's integration branch (`refactor/run-<nn>`), `<n>` is a PR number.
 
-## 0. Before the run (once per repo)
+## 10. Redo a pull request
+Use this when the outcome is still wanted and the open pull request cannot be kept. A wrong base or a branch name that cannot be renamed cleanly are the usual cases. The replacement branch already exists and its commits are signed. Its name matches `policy/branch-name.regex`.
+
+`scripts/redo-pr.sh` checks the branch name before any GitHub call. Without `--apply` it prints the plan. With `--apply` it does the four steps.
+
+1. Open a replacement draft from that branch. The body links the old pull request.
+2. Comment on the old pull request with `Replaced by #N.`
+3. Close the old pull request.
+4. Delete the old branch unless an open pull request uses it as a base.
+
+```
+bash scripts/redo-pr.sh --repo <owner>/<name> --old <n> --branch <prefix>/<name> --title "<title>" --base <base>
+bash scripts/redo-pr.sh --repo <owner>/<name> --old <n> --branch <prefix>/<name> --title "<title>" --base <base> --apply
+```
+
+## Historical: refactor runs
+
+### 0. Before the run (once per repo)
 - Repo settings: squash as the only merge method, automatic head-branch deletion on.
   ```
   gh repo edit --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false --delete-branch-on-merge=true
@@ -21,7 +38,7 @@ Placeholders: `<base>` is the project base the brief names, `<run>` is the run's
   gh api repos/{owner}/{repo}/commits/$(gh pr view <n> --json mergeCommit -q .mergeCommit.oid) -q .commit.verification.verified
   ```
 
-## 1. Start the run
+### 1. Start the run
 ```
 git fetch origin
 git switch -c refactor/run-01 origin/<base>
@@ -30,7 +47,7 @@ gh pr create --draft --base <base> --head refactor/run-01 --title "Refactor run 
 ```
 The integration PR stays a draft until the run ends. Every other PR in the run uses `--base refactor/run-01`.
 
-## 2. One PR, start to merge
+### 2. One PR, start to merge
 ```
 git fetch origin
 git switch -c refactor/<name> origin/<run>
@@ -46,7 +63,7 @@ gh pr merge --auto --squash
   ```
 - Dependent work starts only after `gh pr view <n> --json state -q .state` prints `MERGED`. Branch it from the fresh `origin/<run>`, not from the merged branch.
 
-## 3. Limits
+### 3. Limits
 - Stack depth: the number of unmerged PRs between a PR and `<run>`, itself included. At most 2.
 - Open PRs in the run, drafts included, not counting the integration PR: at most 5.
 - At a limit, no new PR. The agent works on merging: red CI, Bugbot triage, a restack.
@@ -64,7 +81,7 @@ gh pr merge --auto --squash
   Each line is one chain, deepest first: depth, then the chain from the integration branch up to its tip.
 - `scripts/check-one-pr.sh` runs on every pull request. It fails when this PR's depth is over 2 (`stack depth 3 is over the limit of 2`), this pull is the 6th or later open pull (`pull #N is the 6th open pull; the limit is 5`), or a later pull request has been merged into this pull while it is still open. Merges into an open integration pull request are the run's normal merges, and the check allows them. Integration names are read from `policy/integration-branches` (one exact name or glob per line). A missing file means the numbered `refactor/run-<nn>` names. A fold of a later pull into this one passes only when `policy/backlog-recovery` on the default branch lists this pull's number. The check reads `origin/<default>:policy/backlog-recovery` and never the pull's head. A missing file or a failed read counts as not listed. Only Jhonny adds a number. The label approach was dropped because agents hold Jhonny's credentials. The failure says to redo per section 10, or ask Jhonny to list the pull in `policy/backlog-recovery`.
 
-## 4. After a parent merges: retarget and restack
+### 4. After a parent merges: retarget and restack
 Daily keep-current is a different operation. `scripts/keep-current.sh` merges the pull request's base into its head and never rebases, so signatures stay. This section replays only the child's own commits after a parent squash, then signs them again.
 
 When automatic head-branch deletion removes a merged parent branch, GitHub retargets each child to the parent's base (probed 2026-12-03). A branch deleted any other way, with `git push --delete` or the API, closes every PR based on it. So auto-delete stays on, a manual delete waits until no open PR uses the branch as a base, and restack.yml still retargets explicitly in case a branch survives the merge.
@@ -85,17 +102,17 @@ When automatic head-branch deletion removes a merged parent branch, GitHub retar
 - `--force-with-lease` is allowed only on the agent's own `refactor/<name>` branch, never on `<run>`, `<base>` or main, and never on another agent's branch.
 - Merge the child once CI is green again (section 2).
 
-## 5. Conflicts
+### 5. Conflicts
 - Mechanical conflicts (both sides moved or renamed code, import lists, lockfiles regenerated by the package manager) are the agent's to fix. Resolve, run the check command, push.
 - Stop that PR and report when the resolution would change a pin assertion or a public contract, or would pick between two behaviors. Keep working on other PRs.
 - A PR that conflicts again after two restacks is closed and redone from the fresh integration branch instead of patched a third time.
 
-## 6. When to escalate
+### 6. When to escalate
 - To Jhonny: a check that can only pass by loosening it, or a red integration branch that a revert didn't fix.
 - To Refa: a Bugbot finding the agent disputes twice, a conflict from section 5, a limit hit with nothing mergeable, or a PR still red after three fix attempts.
 - An escalation is one short comment on the PR plus a line in the run report: what's blocked, the options, the agent's pick.
 
-## 7. Broken integration branch: revert first
+### 7. Broken integration branch: revert first
 If CI on `<run>` goes red after a merge, the first action is a revert PR. Nothing else merges until `<run>` is green again, and the cause gets fixed in a new PR afterwards.
 ```
 gh run list --branch <run> --limit 5
@@ -109,7 +126,7 @@ gh pr merge --squash
 ```
 The revert PR opens ready. It is a one-step fix, not a development loop, so it does not stay a draft while someone is still writing the change. A later push to that ready PR does deploy a preview. Green checks are the proof.
 
-## 8. Backlog recovery
+### 8. Backlog recovery
 For a run that ended with many open, stacked PRs. Nothing new starts on the repo until this is done. Folding children into the stack's bottom pull passes `scripts/check-one-pr.sh` only when `policy/backlog-recovery` on the default branch lists the bottom pull's number. Only Jhonny adds a number. A label does not work, because agents hold Jhonny's credentials and a label event cannot prove Jhonny applied it.
 1. Freeze. No new PRs. Turn off any running agents for the repo.
 2. Map. Run the chain map from section 3 against the branch the PRs actually target. Also list PRs not in any chain:
@@ -135,7 +152,7 @@ For a run that ended with many open, stacked PRs. Nothing new starts on the repo
    git push origin --delete <branch>
    ```
 
-## 9. End of the run
+### 9. End of the run
 - When the run's PRs are all merged or closed, mark the integration PR ready. It squash-merges into `<base>` like any PR. Its body lists every PR in the run. The integration branch is kept so each PR's squash commit stays findable, and `git revert <sha>` of any of them still applies on `<base>`.
 - Delete the run's merged head branches (section 8, step 8).
 - Add the merge metrics to the run report:
@@ -157,18 +174,3 @@ For a run that ended with many open, stacked PRs. Nothing new starts on the repo
   | Median time from ready to merged | |
   | Rule violations found (limit breaches, unverified commits, wrong branch names, `legacy-names` matches, PRs merged out of order) | |
   | Proposed rule changes (suggestions only; Jhonny approves) | |
-
-## 10. Redo a pull request
-Use this when the outcome is still wanted and the open pull request cannot be kept. A wrong base or a branch name that cannot be renamed cleanly are the usual cases. The replacement branch already exists and its commits are signed. Its name matches `policy/branch-name.regex`.
-
-`scripts/redo-pr.sh` checks the branch name before any GitHub call. Without `--apply` it prints the plan. With `--apply` it does the four steps.
-
-1. Open a replacement draft from that branch. The body links the old pull request.
-2. Comment on the old pull request with `Replaced by #N.`
-3. Close the old pull request.
-4. Delete the old branch unless an open pull request uses it as a base.
-
-```
-bash scripts/redo-pr.sh --repo <owner>/<name> --old <n> --branch <prefix>/<name> --title "<title>" --base <base>
-bash scripts/redo-pr.sh --repo <owner>/<name> --old <n> --branch <prefix>/<name> --title "<title>" --base <base> --apply
-```

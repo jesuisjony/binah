@@ -1,8 +1,10 @@
 # Review health
 
-How the environment maintainer checks that a ready pull request was actually reviewed.
+Status: historical
 
-## When
+The current merge process no longer requires Bugbot or a review comment.
+
+## Former trigger
 
 Daily, and again when a pull request is marked ready.
 
