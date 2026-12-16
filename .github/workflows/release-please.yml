@@ -1,0 +1,56 @@
+name: Release Please
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        type: string
+        default: .release-please-manifest.json
+      auto-merge:
+        type: boolean
+        default: false
+    secrets:
+      token:
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a token for auto-merge
+        if: inputs.auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.token }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Pass the token secret for auto-merge. A PR created with github.token will never run its checks."
+            exit 1
+          fi
+
+      - id: release
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071
+        with:
+          token: ${{ secrets.token || github.token }}
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+
+      - name: Explain pull request permissions
+        if: failure() && steps.release.outcome == 'failure'
+        run: |
+          echo "::notice::If GitHub Actions is not permitted to create or approve pull requests, check Settings > Actions > General > Workflow permissions > Allow GitHub Actions to create and approve pull requests."
+
+      - name: Enable squash auto-merge
+        if: inputs.auto-merge && steps.release.outputs.pr
+        env:
+          GH_TOKEN: ${{ secrets.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr).number }}
+        run: gh pr merge "$PR_NUMBER" --auto --squash
