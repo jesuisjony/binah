@@ -52,5 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.token }}
           GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr).number }}
-        run: gh pr merge "$PR_NUMBER" --auto --squash
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
+        run: |
+          PR_NUMBER=$(jq -er '.number' <<< "$RELEASE_PR")
+          gh pr merge "$PR_NUMBER" --auto --squash
