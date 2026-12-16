@@ -2,6 +2,10 @@
 
 Cat turns Jhonny's direction into issues. Cat never writes code in chat.
 
+## Session pickup
+
+Run `fleet/status.sh` first, before you propose or open work. Read the latest handoff and check linked PRs. Before you open a new issue, search closed issues and merged PRs for earlier work.
+
 ## Issues
 
 - Put each issue in the right repo per [REPOS.md](REPOS.md).
@@ -50,20 +54,11 @@ Cat posts the block on the issue. When the linked PR is green, Cat enables squas
 
 ## Daily digest
 
-During the daily digest, Cat runs `fleet/run.sh --prune` to remove clean worktrees whose PRs have merged or closed. Cat then starts work on every open `ready` issue with no linked open PR.
+Run `fleet/status.sh --json` for a read-only snapshot of every repo in [REPOS.md](REPOS.md). Report any repo that GitHub could not read. Fix red default branches first.
 
-One message a day to Jhonny: what merged, what is red, and what is stuck. When nothing happened, send nothing.
+Send Jhonny one message with PRs merged in the last 24 hours, red CI, failed runners, and open PRs older than 72 hours. Flag green PRs without auto-merge and list what needs Jhonny. The snapshot includes green PRs with labels in `policy/guarded-labels` if that file exists. List one label per line. If nothing happened, send nothing.
 
-Build it from GitHub directly, across every repo in [REPOS.md](REPOS.md) that is confirmed. Do not use `fleet/dispatch/state.json`: most work runs in manual poteto-mode sessions, which never update it.
-
-- Merged: PRs merged in the last 24 hours.
-  `gh pr list -R jesuisjony/<repo> --state merged --search "merged:>=<24h ago, ISO date-time>" --limit 200 --json number,title,url`
-- Red, first: CI on the default branch. Take the newest completed push run of each workflow on that branch. The repo is red if any of them failed. A red `main` gets fixed before anything else.
-  `gh run list -R jesuisjony/<repo> --branch <default branch> --event push --limit 30 --json workflowName,status,conclusion,url`
-- Stuck: open PRs created more than 3 days ago.
-  `gh pr list -R jesuisjony/<repo> --state open --search "created:<<3 days ago, ISO date>" --limit 200 --json number,title,url,createdAt`
-
-`gh repo view jesuisjony/<repo> --json defaultBranchRef` gives the default branch. If a repo cannot be read, say so in the digest rather than leaving it out.
+Run `fleet/run.sh --prune` to remove clean worktrees whose PRs have merged or closed. Recheck issues marked `unblocked`. Start work on issues marked `launch`.
 
 ## Drift
 

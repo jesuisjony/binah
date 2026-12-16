@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.6, 2026-12-16)
+# Agent-friendly refactoring rules (v7.7, 2026-12-16)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -147,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.7 (2026-12-16): Cat uses `fleet/status.sh` for session pickup and the daily digest. Local Codex sessions leave a handoff on the issue.
 - 7.6 (2026-12-16): Fleet repos can use the shared Release Please workflow and opt into squash auto-merge with required checks.
 - 7.5 (2026-12-16): The required `verify / verify` check enforces rule 6. The Claude Code hook, settings, and skills link are optional.
 - 7.4 (2026-12-16): Cat uses one waiting label per issue and reserves `stuck` for runner failures. The runner posts the first `BLOCKED` line on the issue.
