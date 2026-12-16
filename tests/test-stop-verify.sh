@@ -55,4 +55,13 @@ printf 'y\n' >"$repo/new"
 expect 0 'untracked edit' false
 [[ $(wc -l <"$runs") -eq 4 ]] || die 'every change must run verify again'
 
+mv "$repo/new" "$repo/renamed file"
+expect 0 "untracked rename" false
+[[ $(wc -l <"$runs") -eq 5 ]] || die "renaming an untracked file must run verify"
+printf "\0a" >"$repo/file"
+expect 0 "first binary edit" false
+printf "\0b" >"$repo/file"
+expect 0 "second binary edit" false
+[[ $(wc -l <"$runs") -eq 7 ]] || die "successive binary edits must each run verify"
+
 exit "$status"
