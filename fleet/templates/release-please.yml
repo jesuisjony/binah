@@ -1,0 +1,24 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency: release-please-main
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    uses: jesuisjony/binah/.github/workflows/release-please.yml@main
+    with:
+      config-file: release-please-config.json
+      manifest-file: .release-please-manifest.json
+      auto-merge: false
+    secrets:
+      token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
