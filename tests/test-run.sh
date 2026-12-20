@@ -39,6 +39,28 @@ esac
 STUB
 chmod +x "$tmp/bin/"*
 export STATE=OPEN
+
+expect_stuck() {
+  : > "$tmp/actions"
+  if "$run" sample 51; then exit 1; fi
+  grep -q 'issue comment 51' "$tmp/actions"
+  grep -q 'issue edit 51 .*--add-label stuck' "$tmp/actions"
+}
+
+skill=$HOME/.agents/skills/poteto-mode/SKILL.md
+mkdir -p "${skill%/*}" "$tmp/no-codex"
+touch "$skill"
+ln -s "$(command -v bash)" "$(command -v grep)" "$tmp/bin/gh" "$tmp/no-codex/"
+PATH="$tmp/no-codex" expect_stuck
+grep -Fxq 'issue comment 51 -R jesuisjony/sample --body Preflight failed: codex is not installed or not on PATH.' "$tmp/actions"
+rm "$skill"
+expect_stuck
+grep -Fxq 'issue comment 51 -R jesuisjony/sample --body Preflight failed: ~/.agents/skills/poteto-mode/SKILL.md is not readable.' "$tmp/actions"
+[[ ! -e $tmp/cwd ]]
+if compgen -G "$tmp/fleet/logs/*" >/dev/null; then exit 1; fi
+rm "$tmp/actions"
+
+touch "$skill"
 wt=$tmp/fleet/wt/sample-51
 "$run" sample 51
 [[ $(cat "$tmp/cwd") == "$wt" ]]
@@ -66,12 +88,6 @@ grep -Fq 'partial work' "$tmp/prompt"
 grep -Fq "Continue it; don't start over." "$tmp/prompt"
 [[ ! -e $tmp/actions ]]
 
-expect_stuck() {
-  : > "$tmp/actions"
-  if "$run" sample 51; then exit 1; fi
-  grep -q 'issue comment 51' "$tmp/actions"
-  grep -q 'issue edit 51 .*--add-label stuck' "$tmp/actions"
-}
 EXIT_CODE=7 expect_stuck
 REPORT='Blocked: cannot push' expect_stuck
 REPORT=$'BLOCKED waiting for access\nPrivate details\nBLOCKED another reason' expect_stuck

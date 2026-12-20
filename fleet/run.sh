@@ -56,6 +56,15 @@ report_failure() {
 
 reason="Could not prepare the issue worktree."
 trap report_failure EXIT
+if ! command -v codex >/dev/null; then
+  reason="Preflight failed: codex is not installed or not on PATH."
+  exit 1
+fi
+if [[ ! -r $HOME/.agents/skills/poteto-mode/SKILL.md ]]; then
+  reason="Preflight failed: ~/.agents/skills/poteto-mode/SKILL.md is not readable."
+  exit 1
+fi
+
 mkdir -p "$fleet/wt" "$fleet/logs"
 if [[ ! -d $bare ]]; then
   git clone --bare "https://github.com/$slug.git" "$bare"

@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.11, 2026-12-16)
+# Agent-friendly refactoring rules (v7.12, 2026-12-20)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -147,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.12 (2026-12-20): `fleet/run.sh` checks for `codex` on PATH and a readable poteto-mode skill before it creates a log.
 - 7.11 (2026-12-16): The Stop hook reruns verification after untracked renames and successive binary edits.
 - 7.10 (2026-12-16): Cat reports the highest level supported by evidence and checks recent merges for successful deployments.
 - 7.9 (2026-12-16): Research sessions keep artifacts private and link the public manifest in the issue handoff.
