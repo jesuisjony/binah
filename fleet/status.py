@@ -120,7 +120,8 @@ def snapshot(name, now, guarded):
             row.update(deployment(repo, row["mergeCommit"]))
         needs = [i for i in issues if "needs-jhonny" in i["labels"]]
         needs.extend(p for p in prs.values() if p["ci"] == "green" and guarded.intersection(p["labels"]))
-        return dict(name=name, main_ci=ci, issues=issues, open_prs=list(prs.values()), merged=merged, needs_jhonny=needs)
+        return dict(name=name, main_ci=ci, issues=issues, open_prs=list(prs.values()),
+                    failing_prs=[p for p in prs.values() if p["ci"] == "red"], merged=merged, needs_jhonny=needs)
     except (GhError, ValueError, KeyError, TypeError) as error:
         return dict(name=name, error=str(error))
 
@@ -131,8 +132,8 @@ def markdown(repo):
         print("Unreadable", repo["error"])
         return
     print("Main CI", repo["main_ci"])
-    for field, title in [("issues", "Issues"), ("open_prs", "Open PRs"), ("merged", "Merged in 24h"),
-                         ("needs_jhonny", "Needs Jhonny")]:
+    for field, title in [("issues", "Issues"), ("open_prs", "Open PRs"), ("failing_prs", "Failing PRs"),
+                         ("merged", "Merged in 24h"), ("needs_jhonny", "Needs Jhonny")]:
         print(f"### {title} ({len(repo[field])})")
         for row in repo[field]:
             details = [row[key] for key in ("state", "ci", "mergedAt") if key in row]
@@ -141,7 +142,7 @@ def markdown(repo):
                     details.append(f"[deployed]({row['deployment_url']})")
                 else:
                     details.append("deploy status unknown" if row["deployed"] is None else "no deploy record")
-            if field == "open_prs":
+            if field in ("open_prs", "failing_prs"):
                 details.extend([f"{row['age_hours']}h", "auto-merge " + ("on" if row["auto_merge"] else "off")])
             details.extend(k for k in ("launch", "unblocked", "untemplated", "draft", "release", "green_no_automerge")
                            if row.get(k))
