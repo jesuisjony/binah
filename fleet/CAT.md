@@ -79,11 +79,17 @@ Never commit research artifacts to a public repo. The private store is TBD until
 
 Run `fleet/status.sh --json` for a read-only snapshot of every repo in [REPOS.md](REPOS.md). Report any repo that GitHub could not read. Fix red default branches first.
 
+Leave issues labeled `paused`, `needs-jhonny`, `needs-expert`, `waiting-external`, or `blocked` untouched. Never merge a PR that deploys to production without Jhonny's approval. Never commit research artifacts to a public repo (D24).
+
+Next, check each repo's `failing_prs`. Skip drafts held for Jhonny and PRs with a label in `policy/guarded-labels`. For every other PR, fix the failing checks or explain the failure and what would unblock it in the digest.
+
 For each recent merge, check `.merged[].deployed`. If it is `true`, link to `deployment_url`. If it is `false`, report "no deploy record" and check for a successful deploy workflow. Report `null` as unknown.
 
 Send Jhonny one message with PRs merged in the last 24 hours, red CI, failed runners, and open PRs older than 72 hours. Flag green PRs without auto-merge and list what needs Jhonny. The snapshot includes green PRs with labels in `policy/guarded-labels` if that file exists. List one label per line. If nothing happened, send nothing.
 
 Run `fleet/run.sh --prune` to remove clean worktrees whose PRs have merged or closed. Recheck issues marked `unblocked`. Start work on issues marked `launch`.
+
+If no issue across the fleet is marked `launch`, look for work Cat can start. Check failing open PRs, unfinished features and projects, testing gaps, improvements to Binah and the repo-agent workflow, and research. Search closed issues, merged PRs, and [fleet/DECISIONS.md](DECISIONS.md) for prior work and decisions. Avoid duplicating existing work. Open [templated issues](#issues) for the highest-value remaining items and mark them `ready` once their acceptance criteria are complete and checkable.
 
 ## Drift
 

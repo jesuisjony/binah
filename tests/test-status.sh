@@ -77,7 +77,9 @@ else:
     result = [item(5, "autorelease: pending", "guarded", isDraft=False, autoMergeRequest=None, createdAt=ago(80),
                    closingIssuesReferences=[], statusCheckRollup=[dict(status="COMPLETED", conclusion="SUCCESS")]),
               item(6, isDraft=True, autoMergeRequest=None, createdAt=ago(1),
-                   closingIssuesReferences=[{"number": 4}], statusCheckRollup=[dict(status="IN_PROGRESS", conclusion=None)])]
+                   closingIssuesReferences=[{"number": 4}], statusCheckRollup=[dict(status="IN_PROGRESS", conclusion=None)]),
+              item(11, isDraft=False, autoMergeRequest=None, createdAt=ago(2),
+                   closingIssuesReferences=[], statusCheckRollup=[dict(status="COMPLETED", conclusion="FAILURE")])]
 print(json.dumps(result))
 GH
 chmod +x "$tmp/gh"
@@ -92,7 +94,7 @@ jq -e '
   def issue($n): first(.issues[] | select(.number == $n)) // error("missing issue");
   ([.repos[].name] == ["davar", "binah", "fomo"]) and
   ([.merged[] | select(.repo == "binah") | .deployed] == [true, false, false, null]) and
-  any(.repos[]; .name == "davar" and .main_ci == "green") and
+  any(.repos[]; .name == "davar" and .main_ci == "green" and .failing_prs == []) and
   any(.repos[]; .name == "fomo" and (.error | length > 0)) and
   any(.repos[]; .name == "binah" and .main_ci == "red" and
     (issue(1) | .launch and .untemplated == false and .handoff == "Handoff: done") and
@@ -102,10 +104,13 @@ jq -e '
     (issue(8) | .unblocked == false) and
     any(.open_prs[]; .number == 5 and .green_no_automerge and .release and .age_hours >= 79) and
     any(.open_prs[]; .number == 6 and .ci == "pending" and .green_no_automerge == false) and
+    ([.failing_prs[].number] == [11]) and
+    (.failing_prs == [.open_prs[] | select(.ci == "red")]) and
     .merged[0].number == 7 and .merged[0].deployment_url == "https://example.org/status" and
     ([.merged[].deployed] == [true, false, false, null]))
 ' "$tmp/status"
 "$tmp/fleet/status.sh" >"$tmp/summary"
+grep -A1 '^### Failing PRs (1)$' "$tmp/summary" | grep -q 'Item 11 .*red'
 grep -q 'Item 7 .*\[deployed\](https://example.org/status)' "$tmp/summary"
 grep -q 'Item 8 .*no deploy record' "$tmp/summary"
 grep -q 'Item 9 .*no deploy record' "$tmp/summary"
