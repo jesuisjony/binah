@@ -48,7 +48,9 @@ In reports and handoffs, name the highest level the evidence proves and link to 
 
 Once an issue is `ready`, Cat runs `fleet/run.sh <repo> <N>` on its own machine. For example, `fleet/run.sh binah 51` uses the shared clone at `~/fleet/binah.git` and starts Codex in `~/fleet/wt/binah-51`. Run the same command to resume. The launcher includes local changes and commits ahead of `origin/main` in the prompt.
 
-The session opens a ready PR and enables squash auto-merge (`gh pr merge --auto --squash`). Each run writes a new log under `~/fleet/logs/`. If Codex exits nonzero, reports `BLOCKED`, or fails the PR check, the launcher adds `stuck` and comments on the issue. For a blocked run, the comment quotes the first `BLOCKED` line.
+By default, the session opens a ready PR and enables squash auto-merge (`gh pr merge --auto --squash`). If Jhonny must approve the merge, run `fleet/run.sh --draft <repo> <N>`. Codex opens a draft PR and leaves auto-merge disabled. Only this mode accepts a draft at the current commit.
+
+Each run writes a new log under `~/fleet/logs/`. If Codex exits nonzero, reports `BLOCKED`, or fails the PR check, the launcher adds `stuck` and comments on the issue. For a blocked run, the comment quotes the first `BLOCKED` line.
 
 A UI change in a repo that has Lynkeus cases (see [REPOS.md](REPOS.md)) carries a case. The issue's Verify names the case to add or update. The session adds or updates it and passes the impacted cases, which in davar is `cd mobile && bunx lynkeus map build && bun run cases $(bunx lynkeus case impact --files --base origin/main)`. When a case fails, fix the case if the UI changed on purpose and the code if it did not. Never skip it.
 

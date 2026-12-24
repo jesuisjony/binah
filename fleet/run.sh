@@ -35,8 +35,14 @@ if [[ $# == 1 && $1 == --prune ]]; then
   exit 0
 fi
 
+draft=false
+if [[ ${1:-} == --draft ]]; then
+  draft=true
+  shift
+fi
+
 if [[ $# != 2 || ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || ! $2 =~ ^[1-9][0-9]*$ ]]; then
-  echo 'usage: fleet/run.sh <repo> <N> | --prune' >&2
+  echo 'usage: fleet/run.sh [--draft] <repo> <N> | --prune' >&2
   exit 2
 fi
 
@@ -83,7 +89,11 @@ fi
 cd "$tree"
 [[ -f .git && $(git rev-parse --path-format=absolute --git-common-dir) -ef $bare ]]
 branch=$(git symbolic-ref --short HEAD)
-prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. Open a ready PR with Closes #$issue and enable squash auto-merge. If blocked, start your final response with BLOCKED.
+pr_instruction="Open a ready PR with Closes #$issue and enable squash auto-merge."
+if [[ $draft == true ]]; then
+  pr_instruction="Open a draft PR with Closes #$issue and leave auto-merge disabled."
+fi
+prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. $pr_instruction If blocked, start your final response with BLOCKED.
 End by posting an issue comment that starts with Handoff: and summarizes done, evidence, next, and blockers in a few lines. Include no amounts, wallets, or secrets."
 status=$(git status --short)
 commits=$(git log origin/main..)
@@ -106,7 +116,13 @@ if reason=$(grep -Eim1 '^[[:space:]*#]*blocked([[:space:][:punct:]]|$)' <<<"$rep
 fi
 reason="Could not verify the pull request on GitHub."
 state=$(pr_state "$repo" "$tree")
+if [[ $draft == true && $state == DRAFT ]]; then
+  exit 0
+fi
 if [[ $state != OPEN && $state != MERGED ]]; then
   reason="No ready or merged pull request matches the current commit."
+  if [[ $draft == true ]]; then
+    reason="No open or merged pull request matches the current commit."
+  fi
   exit 1
 fi

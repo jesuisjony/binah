@@ -1,9 +1,9 @@
-# Agent-friendly refactoring rules (v7.13, 2026-12-23)
+# Agent-friendly refactoring rules (v7.14, 2026-12-24)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
 
-Roles: Cat turns Jhonny's direction into work issues and starts each one when it is `ready`. During the daily digest, Cat starts work on every open `ready` issue with no linked open PR. Cat launches Codex with `fleet/run.sh <repo> <N>`. The prompt tells Codex to read pstack's `~/.agents/skills/poteto-mode/SKILL.md` and work on the issue. The session opens a ready PR with squash auto-merge enabled (see [fleet/CAT.md](fleet/CAT.md)). If the runner exits nonzero or blocks, Cat comments on the issue with the reason and adds the `stuck` label.
+Roles: Cat turns Jhonny's direction into work issues and starts each one when it is `ready`. During the daily digest, Cat starts work on every open `ready` issue with no linked open PR. Cat launches Codex with `fleet/run.sh <repo> <N>`. The prompt tells Codex to read pstack's `~/.agents/skills/poteto-mode/SKILL.md` and work on the issue. By default, the session opens a ready PR with squash auto-merge enabled (see [fleet/CAT.md](fleet/CAT.md)). If the runner exits nonzero or blocks, Cat comments on the issue with the reason and adds the `stuck` label.
 
 Order of work: 1) codebase (data structures, algorithms, agent-friendly framework) 2) static analysis 3) rules and hooks 4) skills 5) style guide.
 
@@ -147,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.14 (2026-12-24): Use `fleet/run.sh --draft <repo> <N>` to hold a PR for merge approval with auto-merge disabled.
 - 7.13 (2026-12-23): Cat checks failing open PRs in the daily digest and queues work when no issue is marked `launch`.
 - 7.12 (2026-12-20): `fleet/run.sh` checks for `codex` on PATH and a readable poteto-mode skill before it creates a log.
 - 7.11 (2026-12-16): The Stop hook reruns verification after untracked renames and successive binary edits.

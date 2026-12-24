@@ -31,7 +31,7 @@ case "$1 $2" in
       echo '[]'
     else
       oid=$(git -C "$HOME/fleet/sample.git" rev-parse refs/heads/feat/issue-51)
-      printf '[{"state":"%s","isDraft":false,"headRefOid":"%s","isCrossRepository":false}]\n' "$STATE" "${PR_HEAD:-$oid}"
+      printf '[{"state":"%s","isDraft":%s,"headRefOid":"%s","isCrossRepository":false}]\n' "$STATE" "${IS_DRAFT:-false}" "${PR_HEAD:-$oid}"
     fi ;;
   'issue comment'|'issue edit') echo "$*" >> "$HOME/actions" ;;
   *) exit 2 ;;
@@ -42,7 +42,7 @@ export STATE=OPEN
 
 expect_stuck() {
   : > "$tmp/actions"
-  if "$run" sample 51; then exit 1; fi
+  if "$run" "$@" sample 51; then exit 1; fi
   grep -q 'issue comment 51' "$tmp/actions"
   grep -q 'issue edit 51 .*--add-label stuck' "$tmp/actions"
 }
@@ -87,6 +87,15 @@ git -C "$tmp/fleet/sample.git" worktree remove "$wt"
 grep -Fq 'partial work' "$tmp/prompt"
 grep -Fq "Continue it; don't start over." "$tmp/prompt"
 [[ ! -e $tmp/actions ]]
+
+IS_DRAFT=true "$run" --draft sample 51
+grep -Fq 'Open a draft PR with Closes #51' "$tmp/prompt"
+grep -Fq 'auto-merge disabled' "$tmp/prompt"
+[[ $(cat "$tmp/prompt") != *"enable squash auto-merge"* ]]
+[[ ! -e $tmp/actions ]]
+IS_DRAFT=true expect_stuck
+grep -Fq 'Open a ready PR with Closes #51 and enable squash auto-merge' "$tmp/prompt"
+IS_DRAFT=true PR_HEAD=$(git -C "$wt" rev-parse HEAD^) expect_stuck --draft
 
 EXIT_CODE=7 expect_stuck
 REPORT='Blocked: cannot push' expect_stuck
