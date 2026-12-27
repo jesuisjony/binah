@@ -45,6 +45,17 @@ if "jesuisjony/fomo" in args:
     sys.exit("access denied")
 if command == "repo view":
     result = {"defaultBranchRef": {"name": "trunk"}}
+elif command == "run list" and "--event push" not in args:
+    assert "--branch trunk" in args and "--status completed" in args
+    event = sys.argv[sys.argv.index("--event") + 1]
+    runs = {
+        "schedule": [(1, "Weekly", 2, "failure"), (2, "Recovered", 3, "failure"),
+                     (3, "Once", 4, "failure"), (2, "Recovered", 5, "failure")],
+        "workflow_dispatch": [(2, "Recovered", 0, "success"), (1, "Weekly", 1, "failure")],
+    }
+    result = [dict(workflowDatabaseId=n, workflowName=name, status="completed", conclusion=state,
+                   databaseId=10-i, createdAt=ago(i), url=f"https://example.org/run/{i}")
+              for n, name, i, state in runs[event]] if "jesuisjony/binah" in args else []
 elif "jesuisjony/davar" in args and command == "run list":
     result = [dict(workflowName="ci", status="completed", conclusion=state, createdAt=ago(i))
               for i, state in enumerate(["success", "failure"])]
@@ -78,8 +89,11 @@ else:
                    closingIssuesReferences=[], statusCheckRollup=[dict(status="COMPLETED", conclusion="SUCCESS")]),
               item(6, isDraft=True, autoMergeRequest=None, createdAt=ago(1),
                    closingIssuesReferences=[{"number": 4}], statusCheckRollup=[dict(status="IN_PROGRESS", conclusion=None)]),
-              item(11, isDraft=False, autoMergeRequest=None, createdAt=ago(2),
+              item(11, isDraft=False, autoMergeRequest=None, createdAt=ago(40),
                    closingIssuesReferences=[], statusCheckRollup=[dict(status="COMPLETED", conclusion="FAILURE")])]
+    green = dict(result[0], labels=[])
+    for n, fields in [(12, dict(isDraft=True)), (13, dict(autoMergeRequest={})), (14, dict(createdAt=ago(23)))]:
+        result.append(dict(green, number=n, **fields))
 print(json.dumps(result))
 GH
 chmod +x "$tmp/gh"
@@ -104,12 +118,17 @@ jq -e '
     (issue(8) | .unblocked == false) and
     any(.open_prs[]; .number == 5 and .green_no_automerge and .release and .age_hours >= 79) and
     any(.open_prs[]; .number == 6 and .ci == "pending" and .green_no_automerge == false) and
+    ([.stale_green_prs[].number] == [5]) and
+    (.stale_green_prs[0] | .title == "Item 5" and .url == "https://example.org/5" and .age_hours >= 79) and
+    (.failing_scheduled == [{repo:"binah", workflow:"Weekly", url:"https://example.org/run/1"}]) and
     ([.failing_prs[].number] == [11]) and
     (.failing_prs == [.open_prs[] | select(.ci == "red")]) and
     .merged[0].number == 7 and .merged[0].deployment_url == "https://example.org/status" and
     ([.merged[].deployed] == [true, false, false, null]))
 ' "$tmp/status"
 "$tmp/fleet/status.sh" >"$tmp/summary"
+grep -A1 '^### Stale green PRs (1)$' "$tmp/summary" | grep -q 'Item 5 .*green'
+grep -A1 '^### Failing scheduled workflows (1)$' "$tmp/summary" | grep -q 'Weekly.*https://example.org/run/1'
 grep -A1 '^### Failing PRs (1)$' "$tmp/summary" | grep -q 'Item 11 .*red'
 grep -q 'Item 7 .*\[deployed\](https://example.org/status)' "$tmp/summary"
 grep -q 'Item 8 .*no deploy record' "$tmp/summary"

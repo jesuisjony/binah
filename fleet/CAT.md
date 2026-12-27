@@ -85,6 +85,10 @@ Leave issues labeled `paused`, `needs-jhonny`, `needs-expert`, `waiting-external
 
 Next, check each repo's `failing_prs`. Skip drafts held for Jhonny and PRs with a label in `policy/guarded-labels`. For every other PR, fix the failing checks or explain the failure and what would unblock it in the digest.
 
+For each `stale_green_prs` entry, recheck the PR. Leave drafts and PRs with labels in `policy/guarded-labels` alone. If the PR deploys to production, get Jhonny's approval before enabling auto-merge. Enable squash auto-merge with `gh pr merge --auto --squash` or comment on the PR explaining what prevents it.
+
+For each `failing_scheduled` entry, search the repo's open issues for that workflow. Update the existing issue with the latest run link or open a templated issue with the workflow name and run link. If the issue is on hold, report it in the digest and leave it untouched.
+
 For each recent merge, check `.merged[].deployed`. If it is `true`, link to `deployment_url`. If it is `false`, report "no deploy record" and check for a successful deploy workflow. Report `null` as unknown.
 
 Send Jhonny one message with PRs merged in the last 24 hours, red CI, failed runners, and open PRs older than 72 hours. Flag green PRs without auto-merge and list what needs Jhonny. The snapshot includes green PRs with labels in `policy/guarded-labels` if that file exists. List one label per line. If nothing happened, send nothing.

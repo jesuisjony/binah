@@ -22,8 +22,8 @@ def verdict(checks):
     return "green" if "success" in results else "unknown"
 
 
-def main_ci(repo):
-    runs = gh.json("run", "list", "-R", repo, "--branch", gh.default_branch(repo),
+def main_ci(repo, branch):
+    runs = gh.json("run", "list", "-R", repo, "--branch", branch,
                    "--event", "push", "--status", "completed", "--limit", "100", "--json", "workflowDatabaseId,workflowName,status,conclusion")
     latest = {}
     for run in runs:
@@ -32,14 +32,27 @@ def main_ci(repo):
     return verdict(latest.values())
 
 
+def failing_scheduled(repo, branch):
+    runs = []
+    for event in ("schedule", "workflow_dispatch"):
+        runs.extend(gh.json("run", "list", "-R", repo, "--branch", branch, "--event", event,
+                            "--status", "completed", "--limit", "1000", "--json",
+                            "workflowDatabaseId,workflowName,createdAt,databaseId,conclusion,url"))
+    workflows = {}
+    for run in sorted(runs, key=lambda r: (r["createdAt"], r["databaseId"]), reverse=True):
+        workflows.setdefault(run["workflowDatabaseId"], []).append(run)
+    return [dict(repo=repo.split("/")[1], workflow=history[0]["workflowName"], url=history[0]["url"])
+            for history in workflows.values()
+            if len(history) >= 2 and all(run["conclusion"] == "failure" for run in history[:2])]
+
+
 def item(row):
     return dict(number=row["number"], title=row["title"], url=row["url"],
                 labels=[label["name"] for label in row["labels"]])
 
 
-def pull_request(row, now):
+def pull_request(row, age):
     pr = item(row)
-    age = now - datetime.fromisoformat(row["createdAt"].replace("Z", "+00:00"))
     ci = verdict(row["statusCheckRollup"] or [])
     auto = row["autoMergeRequest"] is not None
     return dict(pr, ci=ci, draft=row["isDraft"], auto_merge=auto, age_hours=int(age.total_seconds() // 3600),
@@ -97,14 +110,20 @@ def snapshot(name, now, guarded):
     repo = f"jesuisjony/{name}"
     since = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        ci = main_ci(repo)
+        branch = gh.default_branch(repo)
+        ci = main_ci(repo, branch)
         pulls = gh.json("pr", "list", "-R", repo, "--state", "open", "--limit", "500", "--json",
                         FIELDS + "isDraft,autoMergeRequest,createdAt,statusCheckRollup,closingIssuesReferences")
         by_issue = {}
         prs = {}
+        stale = []
         for pull in pulls:
             number = pull["number"]
-            prs[number] = pull_request(pull, now)
+            age = now - datetime.fromisoformat(pull["createdAt"].replace("Z", "+00:00"))
+            pr = pull_request(pull, age)
+            prs[number] = pr
+            if pr["green_no_automerge"] and not pr["draft"] and age > timedelta(days=1):
+                stale.append(pr)
             for n in references(pull, "closingIssuesReferences", name):
                 by_issue.setdefault(n, set()).add(number)
         rows = gh.json("issue", "list", "-R", repo, "--state", "open", "--limit", "500", "--json",
@@ -121,6 +140,7 @@ def snapshot(name, now, guarded):
         needs = [i for i in issues if "needs-jhonny" in i["labels"]]
         needs.extend(p for p in prs.values() if p["ci"] == "green" and guarded.intersection(p["labels"]))
         return dict(name=name, main_ci=ci, issues=issues, open_prs=list(prs.values()),
+                    stale_green_prs=stale, failing_scheduled=failing_scheduled(repo, branch),
                     failing_prs=[p for p in prs.values() if p["ci"] == "red"], merged=merged, needs_jhonny=needs)
     except (GhError, ValueError, KeyError, TypeError) as error:
         return dict(name=name, error=str(error))
@@ -133,16 +153,20 @@ def markdown(repo):
         return
     print("Main CI", repo["main_ci"])
     for field, title in [("issues", "Issues"), ("open_prs", "Open PRs"), ("failing_prs", "Failing PRs"),
+                         ("stale_green_prs", "Stale green PRs"), ("failing_scheduled", "Failing scheduled workflows"),
                          ("merged", "Merged in 24h"), ("needs_jhonny", "Needs Jhonny")]:
         print(f"### {title} ({len(repo[field])})")
         for row in repo[field]:
+            if field == "failing_scheduled":
+                print(f"- [{row['workflow']}]({row['url']})")
+                continue
             details = [row[key] for key in ("state", "ci", "mergedAt") if key in row]
             if field == "merged":
                 if row["deployed"]:
                     details.append(f"[deployed]({row['deployment_url']})")
                 else:
                     details.append("deploy status unknown" if row["deployed"] is None else "no deploy record")
-            if field in ("open_prs", "failing_prs"):
+            if field in ("open_prs", "failing_prs", "stale_green_prs"):
                 details.extend([f"{row['age_hours']}h", "auto-merge " + ("on" if row["auto_merge"] else "off")])
             details.extend(k for k in ("launch", "unblocked", "untemplated", "draft", "release", "green_no_automerge")
                            if row.get(k))
