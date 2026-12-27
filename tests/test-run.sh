@@ -90,13 +90,23 @@ grep -Fq 'partial work' "$tmp/prompt"
 grep -Fq "Continue it; don't start over." "$tmp/prompt"
 [[ ! -e $tmp/actions ]]
 
+expect_acceptance_prompt() {
+  grep -Fq 'Use Refs #51 for partial, blocked, or unverified work' "$tmp/prompt"
+  grep -Fq 'Use Closes #51 only after verifying every acceptance criterion' "$tmp/prompt"
+  grep -Fq 'if the issue permits closure' "$tmp/prompt"
+  grep -Fq 'List unmet criteria and remaining blockers in the handoff' "$tmp/prompt"
+  [[ $(grep -Fo 'Closes #51' "$tmp/prompt" | wc -l) == 1 ]]
+}
+
 IS_DRAFT=true "$run" --draft sample 51
-grep -Fq 'Open a draft PR with Closes #51' "$tmp/prompt"
+expect_acceptance_prompt
+grep -Fq 'Open a draft PR' "$tmp/prompt"
 grep -Fq 'auto-merge disabled' "$tmp/prompt"
 [[ $(cat "$tmp/prompt") != *"enable squash auto-merge"* ]]
 [[ ! -e $tmp/actions ]]
 IS_DRAFT=true expect_stuck
-grep -Fq 'Open a ready PR with Closes #51 and enable squash auto-merge' "$tmp/prompt"
+expect_acceptance_prompt
+grep -Fq 'Open a ready PR and enable squash auto-merge' "$tmp/prompt"
 IS_DRAFT=true PR_HEAD=$(git -C "$wt" rev-parse HEAD^) expect_stuck --draft
 
 EXIT_CODE=7 expect_stuck
