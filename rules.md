@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.15, 2026-12-27)
+# Agent-friendly refactoring rules (v7.16, 2026-12-27)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -147,6 +147,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.16 (2026-12-27) Cat keeps partial work linked and only requests issue closure after verified acceptance.
 - 7.15 (2026-12-27): Act on stale green PRs and repeated scheduled workflow failures in the daily digest. Record design choices and alternatives in issue handoffs.
 - 7.14 (2026-12-24): Use `fleet/run.sh --draft <repo> <N>` to hold a PR for merge approval with auto-merge disabled.
 - 7.13 (2026-12-23): Cat checks failing open PRs in the daily digest and queues work when no issue is marked `launch`.

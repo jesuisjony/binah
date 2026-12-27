@@ -89,11 +89,13 @@ fi
 cd "$tree"
 [[ -f .git && $(git rev-parse --path-format=absolute --git-common-dir) -ef $bare ]]
 branch=$(git symbolic-ref --short HEAD)
-pr_instruction="Open a ready PR with Closes #$issue and enable squash auto-merge."
+pr_instruction="Open a ready PR and enable squash auto-merge."
 if [[ $draft == true ]]; then
-  pr_instruction="Open a draft PR with Closes #$issue and leave auto-merge disabled."
+  pr_instruction="Open a draft PR and leave auto-merge disabled."
 fi
-prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. $pr_instruction If blocked, start your final response with BLOCKED.
+prompt="Read pstack's ~/.agents/skills/poteto-mode/SKILL.md and use poteto-mode to work on $slug#$issue. Use the checked-out branch $branch. $pr_instruction
+Use Refs #$issue for partial, blocked, or unverified work and whenever closure is prohibited. Use Closes #$issue only after verifying every acceptance criterion and only if the issue permits closure. Apply this to new and existing PR descriptions.
+List unmet criteria and remaining blockers in the handoff. If blocked, start your final response with BLOCKED.
 Keep a running list of taste or design decisions the issue did not specify and the alternatives you considered.
 End by posting an issue comment that starts with Handoff: and summarizes done, evidence, next, and blockers in a few lines. Under the heading 'Decisions not in the issue', list those choices and alternatives so durable decisions can move into fleet/DECISIONS.md. If there were none, say so. Include no amounts, wallets, or secrets."
 status=$(git status --short)
