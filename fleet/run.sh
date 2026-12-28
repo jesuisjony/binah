@@ -3,9 +3,33 @@ set -euo pipefail
 
 fleet=$HOME/fleet
 
+detached_state() {
+  local slug=jesuisjony/$1 issue=$2 state
+  state=$(gh issue view "$issue" -R "$slug" --json state | jq -er '.state') || return 1
+  gh api --paginate "repos/$slug/pulls?state=all&per_page=100" |
+    jq -ser --arg issue "$issue" --arg slug "$slug" --arg state "$state" '
+      if length == 0 then error("missing PR list") end |
+      [ .[][] |
+        (.title + "\n" + (.body // "")) as $text |
+        select(
+          (.head.repo.full_name == $slug and .head.ref == "feat/issue-\($issue)") or
+          (.state == "open" and ($text | test("#\($issue)\\b|github.com/\($slug)/issues/\($issue)\\b"; "i"))) or
+          ($text | test("\\b(refs?|close[sd]?|fix(es|ed)?|resolve[sd]?)\\s+#\($issue)\\b"; "i"))
+        ) | .state
+      ] |
+      if index("open") then "OPEN"
+      elif $state == "CLOSED" or index("closed") then "CLOSED"
+      else "MISSING" end'
+}
+
 pr_state() {
   local repo=$1 tree=$2 branch head
-  branch=$(git -C "$tree" symbolic-ref --short HEAD) || return 1
+  branch=$(git -C "$tree" branch --show-current) || return 1
+  if [[ -z $branch ]]; then
+    [[ -n ${3:-} ]] || return 1
+    detached_state "$repo" "$3"
+    return
+  fi
   head=$(git -C "$tree" rev-parse HEAD) || return 1
   gh pr list -R "jesuisjony/$repo" --head "$branch" --state all \
     --json state,isDraft,headRefOid,isCrossRepository |
@@ -24,13 +48,24 @@ if [[ $# == 1 && $1 == --prune ]]; then
     [[ $name =~ ^([a-zA-Z0-9_][a-zA-Z0-9_.-]*)-[1-9][0-9]*$ ]] || continue
     repo=${BASH_REMATCH[1]}
     bare=$fleet/$repo.git
-    status=$(git -C "$tree" status --short --untracked-files=all) || continue
-    [[ -z $status ]] || continue
-    state=$(pr_state "$repo" "$tree") || continue
-    if [[ $state == MERGED || $state == CLOSED ]]; then
+    if ! status=$(git -C "$tree" status --short --untracked-files=all); then
+      reason="status failed"
+    elif [[ -n $status ]]; then
+      reason=dirty
+    elif ! state=$(pr_state "$repo" "$tree" "${name##*-}"); then
+      reason="lookup failed"
+    elif [[ $state == MERGED || $state == CLOSED ]]; then
       git -C "$bare" worktree remove "$tree"
       git -C "$bare" worktree prune
+      continue
+    elif [[ $state == OPEN ]]; then
+      reason="open PR"
+    elif [[ $state == DRAFT ]]; then
+      reason="draft PR"
+    else
+      reason="no linked PR"
     fi
+    echo "skip $name: $reason"
   done
   exit 0
 fi
