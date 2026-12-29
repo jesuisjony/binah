@@ -59,6 +59,9 @@ elif command == "run list" and "--event push" not in args:
 elif "jesuisjony/davar" in args and command == "run list":
     result = [dict(workflowName="ci", status="completed", conclusion=state, createdAt=ago(i))
               for i, state in enumerate(["success", "failure"])]
+elif "jesuisjony/whale" in args and command == "pr list" and "--state open" in args:
+    result = [item(15, "autorelease: pending", isDraft=False, autoMergeRequest=None, createdAt=ago(2),
+                   closingIssuesReferences=[], statusCheckRollup=[dict(conclusion="SUCCESS")])]
 elif "jesuisjony/binah" not in args:
     result = []
 elif command == "run list":
@@ -101,12 +104,13 @@ chmod +x "$tmp/gh"
 mkdir "$tmp/fleet" "$tmp/policy"
 cp fleet/status.{sh,py} "$tmp/fleet/"
 ln -s "$PWD/fleet/dispatch" "$tmp/fleet/dispatch"
-printf '| %s | Example |\n' davar binah fomo >"$tmp/fleet/REPOS.md"
+printf '| %s | Example |\n' davar binah whale fomo >"$tmp/fleet/REPOS.md"
 echo 'guarded' >"$tmp/policy/guarded-labels"
 "$tmp/fleet/status.sh" --json >"$tmp/status"
 jq -e '
   def issue($n): first(.issues[] | select(.number == $n)) // error("missing issue");
-  ([.repos[].name] == ["davar", "binah", "fomo"]) and
+  ([.repos[].name] == ["davar", "binah", "whale", "fomo"]) and
+  any(.repos[]; .name == "whale" and any(.open_prs[]; .release and .green_no_automerge)) and
   ([.merged[] | select(.repo == "binah") | .deployed] == [true, false, false, null]) and
   any(.repos[]; .name == "davar" and .main_ci == "green" and .failing_prs == []) and
   any(.repos[]; .name == "fomo" and (.error | length > 0)) and

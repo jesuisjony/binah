@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Iterable, Optional
 
+WAITING = ("blocked", "stuck", "waiting-external", "needs-jhonny", "needs-expert", "paused", "on-hold")
 PRIORITIES = ("p1", "p2", "p3")
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b", re.I)
 
@@ -37,6 +38,11 @@ class PullRequest:
     created_at: str
     updated_at: str
     body: str = ""
+    labels: frozenset = frozenset()
+
+    @property
+    def held(self) -> bool:
+        return self.draft or not self.labels.isdisjoint(WAITING)
 
     def closes(self) -> set:
         return {int(n) for n in CLOSING.findall(self.body or "")}
@@ -60,8 +66,9 @@ def priority_rank(issue: Issue) -> int:
 def skip_reason(issue: Issue, linked: list) -> Optional[str]:
     if "ready" not in issue.labels:
         return "not labeled ready"
-    if "blocked" in issue.labels:
-        return "labeled blocked"
+    for label in WAITING:
+        if label in issue.labels:
+            return f"labeled {label}"
     if issue.open_blockers:
         return "blocked by " + ", ".join(f"#{n}" for n in issue.open_blockers)
     if linked:
@@ -190,6 +197,8 @@ def gate_verdict(checks: Iterable[Check]) -> tuple:
         return GateVerdict.MISSING, failing
     if any(c.bucket == "pending" for c in checks):
         return GateVerdict.PENDING, failing
+    if any(job_of(c.name) == "verify" and c.bucket == "skipping" for c in checks):
+        return GateVerdict.MISSING, failing
     if not failing:
         return GateVerdict.GREEN, failing
     return GateVerdict.RED, failing

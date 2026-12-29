@@ -8,7 +8,6 @@ from pathlib import Path
 from dispatch.dispatch import Gh, GhError, m
 
 FLEET = Path(__file__).resolve().parent
-WAITING = ("blocked", "stuck", "waiting-external", "needs-jhonny", "needs-expert", "paused")
 FIELDS = "number,title,url,labels,"
 gh = Gh()
 
@@ -69,7 +68,7 @@ def unblocked(repo, body):
 def issue(repo, row, linked):
     data = item(row)
     labels = data["labels"]
-    wait = next((s for s in WAITING if s in labels), None)
+    wait = next((s for s in m.WAITING if s in labels), None)
     state = "ready" if "ready" in labels else "open"
     if linked:
         state = "waiting-ci" if any(p["ci"] == "pending" for p in linked) else "in-progress"
@@ -181,7 +180,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     names = re.findall(r"^\| ([a-z0-9_.-]+) \|", (FLEET / "REPOS.md").read_text(), re.M)
     policy = FLEET.parent / "policy/guarded-labels"
-    guarded = set(policy.read_text().splitlines()) if policy.exists() else set()
+    guarded = set(m.WAITING)
+    if policy.exists():
+        guarded.update(policy.read_text().splitlines())
     now = datetime.now(timezone.utc)
     with ThreadPoolExecutor(max_workers=4) as pool:
         repos = list(pool.map(lambda name: snapshot(name, now, guarded), names))

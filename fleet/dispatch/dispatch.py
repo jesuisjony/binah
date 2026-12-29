@@ -48,7 +48,7 @@ DEFAULTS = {
     "labels": "fleet/labels.json",
     "red_main_title": "main is red",
     "stuck_days": 3,
-    "manual_merge_repos": ["jesuisjony/whale"],
+    "manual_merge_repos": [],
     "token_file": "~/.config/binah/dispatch-token",
 }
 
@@ -159,7 +159,7 @@ class Gh:
     def open_prs(self, repo: str) -> list:
         rows = self.json(
             "pr", "list", "-R", repo, "--state", "open", "--limit", "200", "--json",
-            "number,title,url,author,isDraft,baseRefName,headRefName,headRefOid,createdAt,updatedAt,body",
+            "number,title,url,author,isDraft,baseRefName,headRefName,headRefOid,createdAt,updatedAt,body,labels",
         ) or []
         return [self._pr(repo, r) for r in rows]
 
@@ -167,6 +167,7 @@ class Gh:
     def _pr(repo: str, r: dict) -> m.PullRequest:
         return m.PullRequest(
             repo=repo, number=r["number"], title=r["title"], url=r["url"],
+            labels=frozenset(label["name"] for label in r["labels"]),
             author=(r.get("author") or {}).get("login", ""), draft=r["isDraft"],
             base=r["baseRefName"], head=r["headRefName"], head_sha=r["headRefOid"],
             created_at=r["createdAt"], updated_at=r["updatedAt"], body=r.get("body") or "",
@@ -175,7 +176,7 @@ class Gh:
     def pr_for_head(self, repo: str, branch: str) -> Optional[m.PullRequest]:
         rows = self.json(
             "pr", "list", "-R", repo, "--state", "open", "--head", branch, "--json",
-            "number,title,url,author,isDraft,baseRefName,headRefName,headRefOid,createdAt,updatedAt,body",
+            "number,title,url,author,isDraft,baseRefName,headRefName,headRefOid,createdAt,updatedAt,body,labels",
         ) or []
         return self._pr(repo, rows[0]) if rows else None
 
@@ -238,7 +239,7 @@ class Gh:
         self.run("pr", "ready", str(number), "-R", repo)
 
     def merge_pr(self, repo: str, number: int, head_sha: str) -> None:
-        self.run("pr", "merge", str(number), "-R", repo, "--squash", "--match-head-commit", head_sha)
+        self.run("pr", "merge", str(number), "-R", repo, "--auto", "--squash", "--match-head-commit", head_sha)
 
     def labels(self, repo: str) -> list:
         return self.json("label", "list", "-R", repo, "--limit", "300", "--json", "name,color,description") or []
@@ -475,7 +476,7 @@ def build_state(cfg: Config, gh: Gh, issues: dict, prs: dict, defaults: dict, ra
             state["open_prs"].append(entry)
             if verdict == m.GateVerdict.RED:
                 state["red_ci"].append(entry)
-            elif verdict == m.GateVerdict.GREEN and not pr.draft and pr.base == defaults[repo]:
+            elif verdict == m.GateVerdict.GREEN and not pr.held and pr.base == defaults[repo]:
                 state["ready_to_merge"].append(entry)
             if pr.created_at < stuck_before:
                 state["stuck_over_3_days"].append(entry)
@@ -494,7 +495,7 @@ def merge_verified(gh: Gh, prs: dict, defaults: dict, jobs: list, manual: list, 
         if repo in manual:
             continue
         for pr in open_prs:
-            if pr.draft or pr.base != defaults.get(repo) or (repo, pr.number, pr.head_sha) not in verified:
+            if pr.held or pr.base != defaults.get(repo) or (repo, pr.number, pr.head_sha) not in verified:
                 continue
             try:
                 if m.gate_verdict(gh.checks(repo, pr.number))[0] != m.GateVerdict.GREEN:
@@ -553,8 +554,10 @@ def dispatch(cfg: Config, gh: Gh, runner: Runner, dry_run: bool, full: bool, now
         for repo in {j.repo for j in ran}:
             issues[repo] = gh.issues(repo)
             prs[repo] = gh.open_prs(repo)
-    merged, merge_errors = merge_verified(gh, prs, defaults, previous.get("history", []) + [asdict(j) for j in ran],
-                                          cfg.manual_merge_repos, dry_run)
+    held = {(i.repo, i.number) for rows in issues.values() for i in rows if not i.labels.isdisjoint(m.WAITING)}
+    jobs = previous.get("history", []) + [asdict(j) for j in ran]
+    eligible = [j for j in jobs if (j["repo"], j["issue"]) not in held]
+    merged, merge_errors = merge_verified(gh, prs, defaults, eligible, cfg.manual_merge_repos, dry_run)
     if merged and not dry_run:
         for repo in {e["repo"] for e in merged}:
             try:

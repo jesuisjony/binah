@@ -1,4 +1,4 @@
-# Agent-friendly refactoring rules (v7.16, 2026-12-27)
+# Agent-friendly refactoring rules (v7.17, 2026-12-29)
 
 Versioning: MAJOR.MINOR. Bump the minor number for polish (wording, a new check, a resolved open question) and the major number for structural changes (a new or removed process stage, a changed role split). Every change gets a line in the changelog at the bottom.
 
@@ -36,8 +36,9 @@ Order of work: 1) codebase (data structures, algorithms, agent-friendly framewor
   - `agent/` a fleet dispatcher job, named `agent/<issue>-<slug>`. Only `fleet/dispatch` creates these branches.
   Never `cursor/` or any other tool prefix (`agent/` names the dispatcher job, not a tool), and never a dot in the name. The table applies to all work (a visible change is `feat/`, not `refactor/`). Every prefix in the table is used for its own kind of change; none is a default.
 - The canonical pattern is the one line in `policy/branch-name.regex`: `^(feat|fix|hotfix|chore|docs|refactor|test|release|agent)/[a-z0-9][a-z0-9-]*$`. `tests/test-policy-sync.sh` fails when this sentence and the file differ. `scripts/check-branch-name.sh` checks a name against the file, but no CI job runs it yet, so enforcement is (planned). There is no local hook.
-- Agents open PRs ready, never as drafts, and enable auto-merge (`gh pr merge --auto --squash`), so a PR merges once CI is green. A ready PR starts the preview deploy where the repo has one, and for an API change the Railway staging deploy. Put the proof from any manual test in the PR body before the PR counts as done. Enforcement: auto-merge and the required `verify / verify` check on `main`.
-- Agent PRs merge without human review, squash only. GitHub auto-merge merges a PR once `verify / verify` is green.
+- Agents open completed PRs ready, and enable auto-merge (`gh pr merge --auto --squash`), so a PR merges once CI is green. A ready PR starts the preview deploy where the repo has one, and for an API change the Railway staging deploy. Put the proof from any manual test in the PR body before the PR counts as done. Enforcement: auto-merge and the required `verify / verify` check on `main`.
+- Under [D62](fleet/DECISIONS.md), every ready, unheld PR squash-auto-merges when `verify / verify` and all required checks pass. This includes production deploys and whale releases. Keep owner pauses and unresolved decisions in place.
+- For trading, signing, balances, transfers, or broadcast changes, cover the changed behavior with tests in the same PR before merging. Live trades need Jhonny's explicit approval. Keep `WHALE_BROADCAST` off.
 - Once per repo, squash is the only merge method, auto-merge is allowed, automatic head-branch deletion is on, and `verify / verify` is the required check on `main`. Enforcement: `fleet/setup-repo-settings.sh`.
 - Agent commits carry an AI co-author trailer, so agent work stays distinguishable from Jhonny's own commits on the one account. Commits on branches need no signature and no particular local git setup. `main` changes only through squash merges, which GitHub makes and signs, so `main` shows Verified. Rebase-merge is never used. The trailer has no check yet (planned). The repo's squash message default is "PR title and description".
 - A pull request body has non-empty `## Why`, `## What changed`, and `## How to test` sections. A change under `mobile/`, `ios/`, or `android/` (including a nested path) adds a `Phone:` line with the steps under How to test. A repo copies `templates/pull_request_template.md` to `.github/pull_request_template.md`. `scripts/check-pr-body.sh` exits non-zero when Why, What changed, or How to test has no text, but no CI job runs it yet, so enforcement is (planned).
@@ -147,6 +148,7 @@ Applies only when the repo has a site on Cloudflare, Vercel, Netlify, or a simil
 - Preview deploys: provider token scope, and whether the e2e suite needs the preview.
 
 ## Changelog
+- 7.17 (2026-12-29) D62 extends squash auto-merge to production PRs and supersedes the routine approval hold in 7.14.
 - 7.16 (2026-12-27) Cat keeps partial work linked and only requests issue closure after verified acceptance.
 - 7.15 (2026-12-27): Act on stale green PRs and repeated scheduled workflow failures in the daily digest. Record design choices and alternatives in issue handoffs.
 - 7.14 (2026-12-24): Use `fleet/run.sh --draft <repo> <N>` to hold a PR for merge approval with auto-merge disabled.

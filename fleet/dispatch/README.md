@@ -6,7 +6,7 @@ The dispatcher is parked and Claude-only. Cat uses [`fleet/run.sh`](../run.sh) t
 
 1. Takes a lock, so two runs never overlap. A second run exits at once.
 2. For each repo, checks the latest `ci` run on the default branch. If it failed, it opens a `main is red` issue labeled `p1` and `ready`, unless one is already open.
-3. Selects open issues labeled `ready`, not labeled `blocked`, not blocked by an open issue, and with no open linked PR. A PR counts as linked if GitHub links it, its body says `Closes #N`, or its branch starts with the issue's branch prefix. The order is `p1`, `p2`, `p3`, unlabeled, then oldest first.
+3. Selects open issues labeled `ready`, without waiting labels, not blocked by an open issue, and with no open linked PR. A PR counts as linked if GitHub links it, its body says `Closes #N`, or its branch starts with the issue's branch prefix. The order is `p1`, `p2`, `p3`, unlabeled, then oldest first.
 4. Runs up to `max_jobs_per_run` issues (all of them with `--full`), `concurrency` at a time. Each job:
    - creates a worktree on branch `agent/<issue>-<slug>` from the default branch;
    - starts the agent command with the prompt (`/pstack:poteto-mode`, the issue, `Verify: ./scripts/verify.sh`, and the draft PR instruction);
@@ -16,7 +16,7 @@ The dispatcher is parked and Claude-only. Cat uses [`fleet/run.sh`](../run.sh) t
    - PASS, with verify green, runs `gh pr ready` and records the commit it verified.
    - Any failure comments on the PR and counts as a retry. After `max_retries` retries, the issue gets the `blocked` label and a comment with the last reason.
    - If an action was blocked by a permission rule or the safety classifier and the attempt did not pass, there is no retry. The issue gets the `blocked` label and a comment that names the action, and `state.json` records it under `decisions`.
-6. Merges the PRs it owns. The dispatcher is the owning agent of its jobs' PRs, so it merges them once `./scripts/verify.sh` has passed locally and CI is green (`rules.md`). It does not check Bugbot threads; its own review session stands in for that review. A PR merges (`gh pr merge --squash --match-head-commit`) when it is ready, its base is the default branch, its `ci` checks are green, and its head is the exact commit a passed job verified. CI usually finishes after the job, so the merge happens on the next run. A pushed change after the verify blocks the merge. `--dry-run` lists these PRs under `would_merge` and merges nothing. Repos in `manual_merge_repos` are never merged; their green PRs stay under `ready_to_merge` for Jhonny. whale is there by default, because signer changes wait for Jhonny.
+6. Merges the PRs it owns. The dispatcher is the owning agent of its jobs' PRs, so it merges them once `./scripts/verify.sh` has passed locally and CI is green (`rules.md`). It does not check Bugbot threads; its own review session stands in for that review. A PR merges (`gh pr merge --auto --squash --match-head-commit`) when it is ready and has no waiting labels, its base is the default branch, its `ci` checks are green, and its head is the exact commit a passed job verified. CI usually finishes after the job, so the merge happens on the next run. A pushed change after the verify blocks the merge. `--dry-run` lists these PRs under `would_merge` and merges nothing. Repos in `manual_merge_repos` are never merged; the default list is empty. D62 includes whale and production deploys.
 7. Writes `state.json`.
 
 ## Setup
@@ -41,7 +41,7 @@ The dispatcher is parked and Claude-only. Cat uses [`fleet/run.sh`](../run.sh) t
 | `branch_template` | `agent/{issue}-{slug}` | Job branch name |
 | `trailer_pattern` | Claude, Cursor, Grok and other AI names | A commit without a match fails the attempt |
 | `blocked_patterns` | classifier and permission denial text | Output lines that mean an action was blocked |
-| `manual_merge_repos` | `["jesuisjony/whale"]` | Repos whose PRs the dispatcher never merges |
+| `manual_merge_repos` | `[]` | Repos whose PRs the dispatcher never merges |
 | `token_file` | `~/.config/binah/dispatch-token` | The scoped token, used when `DISPATCH_TOKEN` is unset. A live run refuses to start without one of them. |
 
 To switch to another agent, such as Grok Build, change `agent_command`, `review_command` and, if its denial messages differ, `blocked_patterns`. The dispatcher reads Claude Code's `stream-json` result for `permission_denials`. For any other output it falls back to `blocked_patterns` and the review's `PASS` or `FAIL` line.
@@ -92,7 +92,7 @@ The dispatcher's own record of its runs. It is rewritten after every run and is 
 | `blocked` | Open issues labeled `blocked`, with the dispatcher's reason when it knows one |
 | `red_ci` | PRs with a failing or cancelled check |
 | `merged` | PRs the dispatcher merged this run |
-| `ready_to_merge` | Ready PRs into the default branch with green CI that are still open. Their owning agent merges them. |
+| `ready_to_merge` | Ready PRs without waiting labels into the default branch with green CI that are still open. Their owning agent merges them. |
 | `stuck_over_3_days` | Open PRs created more than 3 days ago |
 | `base_merged_or_deleted` | Open PRs whose base branch was merged or deleted |
 | `unlabeled_issues` | Open issues with no labels |
