@@ -180,7 +180,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     names = re.findall(r"^\| ([a-z0-9_.-]+) \|", (FLEET / "REPOS.md").read_text(), re.M)
     policy = FLEET.parent / "policy/guarded-labels"
-    guarded = set(m.WAITING)
+    guarded = {"needs-jhonny"}
     if policy.exists():
         guarded.update(policy.read_text().splitlines())
     now = datetime.now(timezone.utc)
