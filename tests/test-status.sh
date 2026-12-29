@@ -97,6 +97,10 @@ else:
     green = dict(result[0], labels=[])
     for n, fields in [(12, dict(isDraft=True)), (13, dict(autoMergeRequest={})), (14, dict(createdAt=ago(23)))]:
         result.append(dict(green, number=n, **fields))
+    labels = ["needs-jhonny", "blocked", "stuck", "waiting-external", "needs-expert", "paused", "on-hold"]
+    for n, label in enumerate(labels, 16):
+        result.append(item(n, label, isDraft=False, autoMergeRequest=None, createdAt=ago(1),
+                           closingIssuesReferences=[], statusCheckRollup=[dict(conclusion="SUCCESS")]))
 print(json.dumps(result))
 GH
 chmod +x "$tmp/gh"
@@ -117,7 +121,7 @@ jq -e '
   any(.repos[]; .name == "binah" and .main_ci == "red" and
     (issue(1) | .launch and .untemplated == false and .handoff == "Handoff: done") and
     (issue(2) | .launch == false and .unblocked and .untemplated) and
-    (issue(3) | .launch == false) and ([.needs_jhonny[].number] | sort == [3, 5]) and
+    (issue(3) | .launch == false) and ([.needs_jhonny[].number] | sort == [3, 5, 16]) and
     (issue(4) | .launch == false and .state == "waiting-ci") and
     (issue(8) | .unblocked == false) and
     any(.open_prs[]; .number == 5 and .green_no_automerge and .release and .age_hours >= 79) and
