@@ -48,7 +48,7 @@ In reports and handoffs, name the highest level the evidence proves and link to 
 
 Once an issue is `ready`, Cat runs `fleet/run.sh <repo> <N>` on its own machine. For example, `fleet/run.sh binah 51` uses the shared clone at `~/fleet/binah.git` and starts Codex in `~/fleet/wt/binah-51`. Run the same command to resume. The launcher includes local changes and commits ahead of `origin/main` in the prompt.
 
-By default, the session opens a ready PR and enables squash auto-merge (`gh pr merge --auto --squash`). If Jhonny must approve the merge, run `fleet/run.sh --draft <repo> <N>`. Codex opens a draft PR and leaves auto-merge disabled. Only this mode accepts a draft at the current commit.
+Open a ready PR and enable squash auto-merge (`gh pr merge --auto --squash`), including for whale and production deploys ([D62](DECISIONS.md)). For real-money changes, add any missing tests for the changed behavior in the same PR before merging. Use `fleet/run.sh --draft <repo> <N>` only for unfinished work or a separate decision that blocks merging. This mode leaves auto-merge disabled.
 
 In either mode, use `Refs #N` for partial, blocked, or unverified work. Use `Closes #N` only when every acceptance criterion has been verified and the issue permits closure. On resume, check the existing PR body too. Include unmet criteria and remaining blockers in the handoff.
 
@@ -83,11 +83,15 @@ Never commit research artifacts to a public repo. The private store is TBD until
 
 Run `fleet/status.sh --json` for a read-only snapshot of every repo in [REPOS.md](REPOS.md). Report any repo that GitHub could not read. Fix red default branches first.
 
-Leave issues labeled `paused`, `needs-jhonny`, `needs-expert`, `waiting-external`, or `blocked` untouched. Never merge a PR that deploys to production without Jhonny's approval. Never commit research artifacts to a public repo (D24).
+Leave issues labeled `paused`, `needs-jhonny`, `needs-expert`, `waiting-external`, or `blocked` untouched. Never commit research artifacts to a public repo (D24).
 
-Next, check each repo's `failing_prs`. Skip drafts held for Jhonny and PRs with a label in `policy/guarded-labels`. For every other PR, fix the failing checks or explain the failure and what would unblock it in the digest.
+Check `open_prs` for PRs held solely for routine merge approval. Remove `needs-jhonny` only when it marks that approval alone. Mark the PR ready and enable squash auto-merge.
 
-For each `stale_green_prs` entry, recheck the PR. Leave drafts and PRs with labels in `policy/guarded-labels` alone. If the PR deploys to production, get Jhonny's approval before enabling auto-merge. Enable squash auto-merge with `gh pr merge --auto --squash` or comment on the PR explaining what prevents it.
+Respect owner pauses (davar #490 and shaul #45), holds on whale #376 and #377, and unfinished work. Keep `needs-jhonny` for decisions such as whale #80 security sign-off, Romans rights and budget, and live trading.
+
+Skip remaining drafts, held PRs, and PRs with labels in `policy/guarded-labels`. For each remaining entry in `failing_prs`, fix the failing checks or explain the failure and what would unblock it in the digest.
+
+Recheck each eligible `stale_green_prs` entry. Enable squash auto-merge with `gh pr merge --auto --squash` or comment on the PR explaining what prevents it.
 
 For each `failing_scheduled` entry, search the repo's open issues for that workflow. Update the existing issue with the latest run link or open a templated issue with the workflow name and run link. If the issue is on hold, report it in the digest and leave it untouched.
 

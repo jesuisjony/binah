@@ -23,9 +23,9 @@ def issue(number, labels=("ready",), created="2026-11-01T00:00:00Z", repo=REPO, 
                    created, f"https://x/{number}", tuple(linked), tuple(blockers))
 
 
-def pr(number, head="feature/x", base="main", body="", created="2026-12-01T00:00:00Z", sha="sha1", repo=REPO, draft=True):
+def pr(number, head="feature/x", base="main", body="", created="2026-12-01T00:00:00Z", sha="sha1", repo=REPO, draft=True, labels=()):
     return m.PullRequest(repo, number, f"PR {number}", f"https://x/pull/{number}", "jesuisjony", draft, base, head, sha,
-                         created, created, body)
+                         created, created, body, frozenset(labels))
 
 
 def checks(**jobs):
@@ -223,6 +223,7 @@ class Verdicts(unittest.TestCase):
             (checks(verify="pass", actionlint="fail"), m.GateVerdict.RED),
             (checks(verify="cancel"), m.GateVerdict.RED),
             (checks(verify="pending", actionlint="pass"), m.GateVerdict.PENDING),
+            (checks(verify="skipping"), m.GateVerdict.MISSING),
             (checks(actionlint="pass"), m.GateVerdict.MISSING),
             ([], m.GateVerdict.MISSING),
         ]
@@ -395,6 +396,29 @@ class State(Base):
         merged, errors = d.merge_verified(self.gh, {REPO: self.gh.open_prs(REPO)}, {REPO: "main"}, jobs, [], False)
         self.assertEqual(([e["number"] for e in merged], errors), ([30], []))
         self.assertEqual(self.gh.named("merge"), [("merge", 30, "sha1")])
+
+    def test_whale_merges_by_default_and_respects_holds(self):
+        repo = "jesuisjony/whale"
+        holds = ["paused", "on-hold", "needs-jhonny", "blocked"]
+        prs = [pr(30, repo=repo, draft=False)]
+        for n, label in enumerate(holds, 31):
+            prs.append(pr(n, repo=repo, draft=False, labels=[label]))
+            self.assertEqual(m.select([issue(n, ["ready", label], repo=repo)], [], "feat/{issue}"), [])
+        self.gh.checks_by_pr = {p.number: checks(verify="pass") for p in prs}
+        jobs = [{"repo": repo, "pr": p.number, "verified_sha": "sha1", "outcome": "passed"} for p in prs]
+        merged, errors = d.merge_verified(self.gh, {repo: prs}, {repo: "main"}, jobs,
+                                           self.cfg.manual_merge_repos, False)
+        self.assertEqual(([p["number"] for p in merged], errors), ([30], []))
+        self.assertEqual(self.gh.named("merge"), [("merge", 30, "sha1")])
+
+    def test_owner_pause_after_verification_blocks_merge(self):
+        self.gh.issues_by_repo[REPO] = [issue(1, ["paused"])]
+        self.gh.prs_by_repo[REPO] = [pr(30, draft=False)]
+        self.gh.checks_by_pr = {30: checks(verify="pass")}
+        job = {"repo": REPO, "issue": 1, "pr": 30, "verified_sha": "sha1", "outcome": "passed"}
+        Path(self.cfg.state).write_text(json.dumps({"history": [job]}))
+        state = d.dispatch(self.cfg, self.gh, FakeRunner(self.gh, []), True, False)
+        self.assertEqual(state["would_merge"], [])
 
     def test_manual_merge_repo_is_never_merged(self):
         self.gh.prs_by_repo[REPO] = [pr(30, draft=False)]
